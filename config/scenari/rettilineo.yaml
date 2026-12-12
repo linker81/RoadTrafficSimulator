@@ -1,0 +1,15 @@
+nome: Rettilineo a più corsie
+descrizione: >
+  Tre corsie per 3 km. Comportamenti scorretti chiave: sorpasso a destra,
+  zigzag tra le corsie, distanza ridotta. Serve anche per la validazione.
+limite_kmh: 130
+tratti:
+  - id: strada
+    corsie: 3
+    geometria: [[0, 0], [3000, 0]]
+connessioni: []
+ingressi:
+  - {nome: ovest, tratto: strada, flusso: 3600, destinazioni: {est: 1.0}}
+uscite:
+  - {nome: est, tratto: strada}
+vista: [1400, -45, 1650, 45]

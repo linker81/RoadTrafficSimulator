@@ -1,0 +1,20 @@
+[project]
+name = "simtraffico"
+version = "1.0.0"
+description = "Simulatore microscopico di traffico per studiare il comportamento dei «furbetti»"
+requires-python = ">=3.11"
+dependencies = ["numpy", "pyyaml", "pandas", "matplotlib"]
+
+[project.optional-dependencies]
+parquet = ["pyarrow"]
+test = ["pytest"]
+
+[tool.setuptools]
+packages = ["simtraffico"]
+
+[tool.setuptools.package-data]
+simtraffico = ["viz_modello.html", "gui_app.html", "web/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

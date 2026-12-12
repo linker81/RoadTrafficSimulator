@@ -1,0 +1,18 @@
+nome: Restringimento da 2 corsie a 1
+descrizione: >
+  Cantiere: al km 2 la corsia di sinistra finisce e resta una sola corsia.
+  Comportamenti chiave: salto della coda (si resta nella corsia che chiude e
+  si taglia all'ultimo), mancata alternanza.
+limite_kmh: 90
+tratti:
+  - id: strada
+    corsie: 2
+    geometria: [[0, 0], [3000, 0]]
+    corsie_parziali:
+      - {corsia: 1, da: 0, a: 2000}
+connessioni: []
+ingressi:
+  - {nome: ovest, tratto: strada, flusso: 1700, destinazioni: {est: 1.0}}
+uscite:
+  - {nome: est, corsie: [strada.0]}
+vista: [1830, -40, 2080, 45]

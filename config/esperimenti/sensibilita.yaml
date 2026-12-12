@@ -1,0 +1,17 @@
+# Sensibilità (sezione 9): l'esperimento base ripetuto variando tempo di reazione, intensità
+# della scorrettezza e durata del blocco, per verificare che le conclusioni non dipendano
+# da un solo valore scelto a mano.
+nome: sensibilita
+scenari: [restringimento_2_1]
+quote: [0, 0.10, 0.30, 0.50, 1.0]
+livelli_domanda: [0.85]
+repliche: 6
+sovrascritture:
+  simulazione: {durata: 1800, riscaldamento: 300}
+varianti:
+  base: {}
+  reazione 0,7 s: {conducente: {tempo_reazione: 0.7}}
+  reazione 1,3 s: {conducente: {tempo_reazione: 1.3}}
+  intensità 0,5: {popolazione: {intensita: 0.5}}
+  blocco 0 s: {incidenti: {durata_blocco: 0}}
+  blocco 600 s: {incidenti: {durata_blocco: 600}}

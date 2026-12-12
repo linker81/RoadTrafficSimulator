@@ -1,0 +1,63 @@
+# Parametri predefiniti del simulatore (sezione 7 dello studio).
+# Ogni valore si può sovrascrivere da file di esperimento o da riga di comando:
+#   python -m simtraffico esegui rettilineo --set popolazione.quota_furbetti=0.3
+
+simulazione:
+  passo: 0.1              # s   (0,05–0,5)
+  durata: 3600            # s
+  riscaldamento: 600      # s, escluso dalle metriche
+  seme: 1
+  passo_decisione: 0.5    # s, cadenza delle decisioni discrete (cambio corsia, varchi)
+  intervallo_traccia: 0.5 # s, cadenza dei fotogrammi salvati per traccia e animazione
+
+popolazione:
+  profilo_base: ligio        # nome di un profilo in config/profili.yaml
+  profilo_scorretto: furbetto
+  quota_furbetti: 0.0     # 0–1: parametro principale dello studio
+  quota_per_tipo: {}      # facoltativo, es. {moto: 0.5, camion: 0.0}
+  intensita: 1.0          # 0–1: interpola tra profilo ligio e profilo furbetto
+  composizione: {auto: 0.75, moto: 0.08, furgone: 0.10, camion: 0.05, autobus: 0.02}
+  # Interruttori dei comportamenti scorretti (una riga della tabella della sezione 4 ciascuno).
+  comportamenti:
+    distanza: true
+    velocita: true
+    sorpasso: true
+    cambio_corsia: true
+    immissione: true
+    salto_coda: true
+    stop_precedenza: true
+    semaforo: true
+    rotonda: true
+    freccia: true
+  solo_comportamento: null   # se indicato, attiva soltanto quel comportamento
+  furbetto_singolo: false    # esperimento «furbetto singolo»: solo il veicolo marcato è furbetto
+  veicolo_marcato: 30        # n-esimo veicolo generato dopo il riscaldamento
+
+domanda:
+  fattore: 1.0            # moltiplica i flussi di tutti gli ingressi dello scenario
+
+conducente:               # imperfezioni comuni a entrambi i profili
+  tempo_reazione: 1.0     # s (0,5–1,5)
+  errore_stima: 0.05      # errore relativo su distanze e velocità (0–0,20)
+  tempo_correlazione_errore: 20.0  # s: l'errore varia lentamente, non a ogni passo
+  variabilita: 0.10       # dispersione individuale dei parametri attorno al profilo
+  anticipo_freccia: 1.0   # s tra l'accensione della freccia e l'inizio della manovra
+  riduzione_varco_attesa: 0.10   # il varco critico cala del 10% ogni 10 s di attesa
+  varco_minimo_relativo: 0.5     # ...ma non sotto il 50% del valore iniziale
+  velocita_critica_sorpasso_kmh: 60  # sotto questa velocità (coda) superare a destra è ammesso
+
+incidenti:
+  durata_blocco: 300      # s (0–1800); 0 = i veicoli incidentati spariscono subito
+  soglia_ttc: 1.5         # s
+  soglia_pet: 1.0         # s
+  soglia_frenata: 4.0     # m/s²
+
+imitazione:
+  torto_subito:
+    attiva: false
+    probabilita: 0.05     # 0–0,5
+  a_turni:
+    turni: 30             # 1–200
+    quota_iniziale: 0.05
+    velocita: 0.05        # quota di conducenti che cambia profilo per ogni 10% di vantaggio
+    repliche_per_turno: 4

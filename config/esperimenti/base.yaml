@@ -1,0 +1,11 @@
+# Esperimento base (sezione 9): 10 quote x 3 livelli di domanda x 20 repliche = 600 simulazioni
+# per scenario, di un'ora ciascuna. Su 4 core servono alcune ore per scenario:
+#   python -m simtraffico esperimento config/esperimenti/base.yaml --uscita risultati/base
+nome: base
+scenari: [rettilineo, immissione, incrocio, rotonda, uscita, restringimento_2_1, restringimento_3_2]
+quote: [0, 0.05, 0.10, 0.20, 0.30, 0.40, 0.50, 0.60, 0.80, 1.0]
+livelli_domanda: [0.50, 0.85, 1.10]      # frazioni della capacità misurata con soli ligi
+repliche: 20
+seme_base: 1
+sovrascritture:
+  simulazione: {durata: 3600, riscaldamento: 600}

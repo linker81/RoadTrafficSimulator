@@ -1,0 +1,11 @@
+# Versione ridotta dell'esperimento base, per avere un primo risultato in pochi minuti:
+# meno quote, meno repliche, 20 minuti simulati invece di un'ora.
+nome: rapido
+scenari: [rettilineo, immissione, incrocio, rotonda, uscita, restringimento_2_1, restringimento_3_2]
+quote: [0, 0.10, 0.30, 0.50, 1.0]
+livelli_domanda: [0.50, 0.85, 1.10]
+repliche: 4
+seme_base: 1
+capacita: {durata: 1200, riscaldamento: 300, repliche: 2}
+sovrascritture:
+  simulazione: {durata: 1200, riscaldamento: 300}

@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animazione del traffico</title>
+<style>
+  :root {
+    --sfondo: #f4f3ef; --pannello: #fcfcfb; --testo: #0b0b0b; --testo2: #52514e; --bordo: #dcdad2;
+    --prato: #e3e6d8; --asfalto: #6f7176; --asfalto-nodo: #7b7d82; --riga: #f1f1ec; --emergenza: #9a8f7a;
+    --ligio: #2a78d6; --furbetto: #eb6834; --convertito: #6250d6; --urto: #e34948; --contorno: #14161a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --sfondo: #151514; --pannello: #1e1e1c; --testo: #f0efec; --testo2: #c3c2b7; --bordo: #3a3a36;
+      --prato: #232620; --asfalto: #4a4c51; --asfalto-nodo: #55575c; --riga: #b9b9b2; --emergenza: #6e6453;
+      --ligio: #3987e5; --furbetto: #d95926; --convertito: #9085e9; --urto: #e66767; --contorno: #000;
+    }
+  }
+  :root[data-theme="dark"] {
+    --sfondo: #151514; --pannello: #1e1e1c; --testo: #f0efec; --testo2: #c3c2b7; --bordo: #3a3a36;
+    --prato: #232620; --asfalto: #4a4c51; --asfalto-nodo: #55575c; --riga: #b9b9b2; --emergenza: #6e6453;
+    --ligio: #3987e5; --furbetto: #d95926; --convertito: #9085e9; --urto: #e66767; --contorno: #000;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--sfondo); color: var(--testo);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 1280px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.3rem; margin: 0 0 2px; font-weight: 650; }
+  .sotto { color: var(--testo2); margin: 0 0 12px; font-size: .92rem; }
+  .griglia { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 12px; }
+  @media (max-width: 860px) { .griglia { grid-template-columns: 1fr; } }
+  .scena { position: relative; background: var(--prato); border: 1px solid var(--bordo); border-radius: 8px; overflow: hidden; }
+  canvas { display: block; width: 100%; height: 62vh; min-height: 320px; touch-action: none; cursor: grab; }
+  canvas:active { cursor: grabbing; }
+  .orologio { position: absolute; left: 10px; top: 8px; background: var(--pannello); border: 1px solid var(--bordo);
+              border-radius: 6px; padding: 3px 9px; font-variant-numeric: tabular-nums; font-size: .9rem; }
+  .comandi { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; }
+  button, select { font: inherit; color: var(--testo); background: var(--pannello); border: 1px solid var(--bordo);
+                   border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+  button:hover, select:hover { border-color: var(--testo2); }
+  button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--ligio); outline-offset: 2px; }
+  input[type=range] { flex: 1 1 180px; min-width: 120px; accent-color: var(--ligio); }
+  aside { display: flex; flex-direction: column; gap: 12px; }
+  .scheda { background: var(--pannello); border: 1px solid var(--bordo); border-radius: 8px; padding: 12px; }
+  .scheda h2 { font-size: .8rem; text-transform: uppercase; letter-spacing: .05em; color: var(--testo2); margin: 0 0 8px; font-weight: 600; }
+  .legenda div { display: flex; align-items: center; gap: 8px; margin: 4px 0; }
+  .campione { width: 22px; height: 10px; border-radius: 2px; flex: none; border: 1px solid var(--contorno); }
+  .numeri { display: grid; grid-template-columns: 1fr auto; gap: 3px 10px; font-variant-numeric: tabular-nums; }
+  .numeri span:nth-child(odd) { color: var(--testo2); }
+  #elenco { max-height: 28vh; overflow: auto; margin: 0; padding: 0; list-style: none; font-size: .88rem; }
+  #elenco li { padding: 6px 4px; border-top: 1px solid var(--bordo); cursor: pointer; }
+  #elenco li:first-child { border-top: 0; }
+  #elenco li:hover { background: var(--sfondo); }
+  #elenco li.futuro { opacity: .45; }
+  #elenco small { color: var(--testo2); display: block; }
+  .nota { color: var(--testo2); font-size: .85rem; margin: 10px 0 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titolo">Animazione</h1>
+  <p class="sotto" id="sottotitolo"></p>
+  <div class="griglia">
+    <div>
+      <div class="scena">
+        <canvas id="tela" aria-label="Vista dall'alto della simulazione"></canvas>
+        <div class="orologio" id="orologio">0:00</div>
+      </div>
+      <div class="comandi">
+        <button id="play" aria-label="Avvia o ferma">⏸ Pausa</button>
+        <label>Velocità
+          <select id="velocita">
+            <option value="0.5">0,5×</option><option value="1">1×</option><option value="2" selected>2×</option>
+            <option value="4">4×</option><option value="8">8×</option><option value="16">16×</option>
+          </select>
+        </label>
+        <input type="range" id="tempo" min="0" max="1000" value="0" aria-label="Posizione nel tempo">
+        <button id="vista">Vista intera</button>
+      </div>
+      <p class="nota">Trascina per spostare la vista, rotella (o pizzico) per ingrandire. I veicoli sono disegnati in scala; quando la vista è molto ampia vengono ingranditi per restare visibili.</p>
+    </div>
+    <aside>
+      <div class="scheda legenda">
+        <h2>Legenda</h2>
+        <div><span class="campione" style="background:var(--ligio)"></span>Conducente ligio</div>
+        <div><span class="campione" style="background:var(--furbetto)"></span>Furbetto</div>
+        <div id="leg-conv" hidden><span class="campione" style="background:var(--convertito)"></span>Ligio diventato furbetto</div>
+        <div><span class="campione" style="background:var(--urto)"></span>Veicolo incidentato</div>
+        <div><span class="campione" style="background:transparent;border:2px solid var(--urto);border-radius:50%;width:12px;height:12px;margin:0 5px"></span>Punto di un incidente</div>
+        <div id="leg-emerg" hidden><span class="campione" style="background:var(--emergenza)"></span>Corsia d'emergenza</div>
+      </div>
+      <div class="scheda">
+        <h2>In questo momento</h2>
+        <div class="numeri">
+          <span>Veicoli presenti</span><span id="n-veicoli">0</span>
+          <span>di cui furbetti</span><span id="n-furbetti">0</span>
+          <span>Fermi per incidente</span><span id="n-fermi">0</span>
+          <span>Incidenti finora</span><span id="n-incidenti">0</span>
+        </div>
+      </div>
+      <div class="scheda">
+        <h2>Incidenti</h2>
+        <ul id="elenco"><li style="cursor:default">Nessun incidente in questa simulazione.</li></ul>
+      </div>
+    </aside>
+  </div>
+</main>
+<script>
+const DATI = /*DATI*/null;
+(function () {
+  const tela = document.getElementById('tela'), ctx = tela.getContext('2d');
+  const F = DATI.fotogrammi, rete = DATI.rete, tipi = DATI.tipi;
+  const t0 = F.length ? F[0][0] : 0, t1 = F.length ? F[F.length - 1][0] : 1;
+  const incidenti = DATI.incidenti.filter(i => i.t >= t0 - 300 && i.t <= t1);
+  let t = t0, inMoto = true, ultimo = null, vista = null, zonaCritica = true;
+
+  const colore = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  let C = {};
+  function leggiColori() {
+    for (const n of ['prato', 'asfalto', 'asfalto-nodo', 'riga', 'emergenza', 'ligio', 'furbetto', 'convertito', 'urto', 'contorno', 'testo'])
+      C[n] = colore('--' + n);
+  }
+  leggiColori();
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', leggiColori);
+
+  // Intestazione
+  const info = DATI.info;
+  document.getElementById('titolo').textContent = rete.nome;
+  document.title = rete.nome + ' — animazione';
+  document.getElementById('sottotitolo').textContent =
+    'Quota di furbetti ' + Math.round(info.quota * 100) + '%' +
+    (info.regolazione ? ' · regolazione: ' + info.regolazione : '') + ' · seme ' + info.seme +
+    ' · da ' + orario(t0) + ' a ' + orario(t1) + ' di simulazione';
+  if (rete.corsie.some(c => c.riservata)) document.getElementById('leg-emerg').hidden = false;
+  if (F.some(f => { const v = f[2]; for (let i = 5; i < v.length; i += 6) if (v[i] & 8) return true; return false; }))
+    document.getElementById('leg-conv').hidden = false;
+
+  function orario(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+
+  // Vista: riquadro del mondo (metri) mostrato nella tela
+  function imposta(riq) {
+    const m = 8, lx = riq[2] - riq[0] + 2 * m, ly = riq[3] - riq[1] + 2 * m;
+    const scala = Math.min(tela.clientWidth / lx, tela.clientHeight / ly);
+    vista = { scala, cx: (riq[0] + riq[2]) / 2, cy: (riq[1] + riq[3]) / 2 };
+  }
+  function vistaIniziale() {
+    imposta(zonaCritica && rete.vista ? rete.vista : rete.limiti);
+    document.getElementById('vista').textContent = zonaCritica && rete.vista ? 'Vista intera' : 'Zona critica';
+  }
+  function ridimensiona() {
+    const r = devicePixelRatio || 1;
+    tela.width = Math.round(tela.clientWidth * r); tela.height = Math.round(tela.clientHeight * r);
+    if (!vista) vistaIniziale();
+    disegna();
+  }
+  const X = x => (x - vista.cx) * vista.scala + tela.clientWidth / 2;
+  const Y = y => tela.clientHeight / 2 - (y - vista.cy) * vista.scala;
+
+  function traccia(punti, da, a) {
+    // Disegna la spezzata tra le frazioni di lunghezza [da, a]
+    let lung = [0];
+    for (let i = 1; i < punti.length; i++) lung.push(lung[i - 1] + Math.hypot(punti[i][0] - punti[i - 1][0], punti[i][1] - punti[i - 1][1]));
+    const tot = lung[lung.length - 1], d0 = da * tot, d1 = a * tot;
+    const punto = d => {
+      let i = 1; while (i < lung.length - 1 && lung[i] < d) i++;
+      const f = (d - lung[i - 1]) / Math.max(lung[i] - lung[i - 1], 1e-9);
+      return [punti[i - 1][0] + f * (punti[i][0] - punti[i - 1][0]), punti[i - 1][1] + f * (punti[i][1] - punti[i - 1][1])];
+    };
+    ctx.beginPath();
+    let p = punto(d0); ctx.moveTo(X(p[0]), Y(p[1]));
+    for (let i = 0; i < punti.length; i++) if (lung[i] > d0 && lung[i] < d1) ctx.lineTo(X(punti[i][0]), Y(punti[i][1]));
+    p = punto(d1); ctx.lineTo(X(p[0]), Y(p[1]));
+    ctx.stroke();
+  }
+
+  function disegnaStrade(semafori) {
+    ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+    // Prima una fascia chiara più larga (le righe tra le corsie), poi l'asfalto.
+    for (const passata of [0, 1]) {
+      for (const c of rete.corsie) {
+        const largo = c.larghezza * vista.scala;
+        ctx.lineWidth = passata === 0 ? largo + Math.max(1, 0.3 * vista.scala) : Math.max(1, largo - Math.max(0.6, 0.12 * vista.scala));
+        if (c.nodo) { if (passata === 0) continue; ctx.strokeStyle = C['asfalto-nodo']; traccia(c.punti, 0, 1); continue; }
+        ctx.strokeStyle = passata === 0 ? C.riga : C.asfalto;
+        traccia(c.punti, 0, c.quota_regolare);
+        if (c.quota_regolare < 1) { ctx.strokeStyle = passata === 0 ? C.riga : C.emergenza; traccia(c.punti, c.quota_regolare, 1); }
+      }
+    }
+    // Linee d'arresto: bianche per stop e precedenze, del colore del semaforo se regolate da semaforo.
+    const coloriSem = ['#1baf7a', '#eda100', '#e34948'];
+    for (const l of rete.linee_arresto) {
+      const mezza = 1.6, nx = -l.dy, ny = l.dx;
+      ctx.strokeStyle = l.regola === 2 && semafori.length ? coloriSem[semafori[l.fase]] : C.riga;
+      ctx.lineWidth = Math.max(2, 0.5 * vista.scala);
+      ctx.beginPath(); ctx.moveTo(X(l.x - nx * mezza), Y(l.y - ny * mezza)); ctx.lineTo(X(l.x + nx * mezza), Y(l.y + ny * mezza)); ctx.stroke();
+      if (l.regola === 2 && semafori.length) {
+        ctx.fillStyle = coloriSem[semafori[l.fase]];
+        ctx.beginPath(); ctx.arc(X(l.x - nx * 3.4), Y(l.y - ny * 3.4), Math.max(3, 0.9 * vista.scala), 0, 6.3); ctx.fill();
+      }
+    }
+  }
+
+  function fotogrammaA(tt) {
+    // Indice dell'ultimo fotogramma con tempo <= tt (ricerca binaria)
+    let a = 0, b = F.length - 1;
+    while (a < b) { const m = (a + b + 1) >> 1; if (F[m][0] <= tt) a = m; else b = m - 1; }
+    return a;
+  }
+
+  function disegna() {
+    const r = devicePixelRatio || 1;
+    ctx.setTransform(r, 0, 0, r, 0, 0);
+    ctx.fillStyle = C.prato; ctx.fillRect(0, 0, tela.clientWidth, tela.clientHeight);
+    if (!F.length) return;
+    const i = fotogrammaA(t), f = F[i], g = F[Math.min(i + 1, F.length - 1)];
+    const quota = g[0] > f[0] ? Math.min(1, Math.max(0, (t - f[0]) / (g[0] - f[0]))) : 0;
+    disegnaStrade(f[1]);
+
+    // Interpolazione tra due fotogrammi, veicolo per veicolo
+    const dopo = new Map();
+    for (let k = 0; k < g[2].length; k += 6) dopo.set(g[2][k], k);
+    const v = f[2], ingr = Math.max(1, 3.2 / (1.8 * vista.scala));   // i veicoli non scendono sotto ~3 px di larghezza
+    let nFurbi = 0, nFermi = 0;
+    for (let k = 0; k < v.length; k += 6) {
+      let x = v[k + 1] / 10, y = v[k + 2] / 10, ang = v[k + 3];
+      const j = dopo.get(v[k]);
+      if (j !== undefined) {
+        x += quota * (g[2][j + 1] / 10 - x); y += quota * (g[2][j + 2] / 10 - y);
+        let d = g[2][j + 3] - ang; d = ((d + 540) % 360) - 180; ang += quota * d;
+      }
+      const tipo = tipi[v[k + 4]], stato = v[k + 5];
+      if (stato & 1) nFurbi++; if (stato & 2) nFermi++;
+      const L = tipo.lung * vista.scala * ingr, W = tipo.larg * vista.scala * ingr, a = -ang * Math.PI / 180;
+      ctx.save();
+      ctx.translate(X(x), Y(y)); ctx.rotate(a);
+      ctx.fillStyle = (stato & 2) ? C.urto : (stato & 8) ? C.convertito : (stato & 1) ? C.furbetto : C.ligio;
+      ctx.beginPath(); ctx.roundRect(-L, -W / 2, L, W, Math.min(W / 3, 3)); ctx.fill();   // la posizione è il muso
+      if (W > 5) {
+        ctx.strokeStyle = C.contorno; ctx.lineWidth = 0.8; ctx.stroke();
+        if (stato & 4) { ctx.fillStyle = '#ff3b30'; ctx.fillRect(-L, -W / 2, Math.max(1.5, L * 0.08), W); }   // luci di stop
+      }
+      ctx.restore();
+    }
+
+    // Incidenti: anello che si allarga al momento dell'urto, poi resta un segno
+    let nInc = 0;
+    for (const inc of incidenti) {
+      if (inc.t > t) continue;
+      nInc++;
+      const eta = t - inc.t, px = X(inc.x), py = Y(inc.y);
+      ctx.strokeStyle = C.urto;
+      if (eta < 6) {
+        ctx.globalAlpha = 1 - eta / 6; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.arc(px, py, 8 + eta * 9, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1;
+      }
+      ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 7, 0, 6.3); ctx.stroke();
+    }
+
+    document.getElementById('orologio').textContent = orario(t);
+    document.getElementById('n-veicoli').textContent = v.length / 6;
+    document.getElementById('n-furbetti').textContent = nFurbi;
+    document.getElementById('n-fermi').textContent = nFermi;
+    document.getElementById('n-incidenti').textContent = nInc;
+    document.querySelectorAll('#elenco li[data-t]').forEach(li => li.classList.toggle('futuro', +li.dataset.t > t));
+  }
+
+  // Elenco degli incidenti (clic = salta a due secondi prima)
+  if (incidenti.length) {
+    const ul = document.getElementById('elenco'); ul.innerHTML = '';
+    for (const inc of incidenti) {
+      const li = document.createElement('li'); li.dataset.t = inc.t;
+      const violazioni = inc.infrazioni.map((x, k) => x.length ? inc.profili[k] + ': ' + x.join(', ') : '').filter(Boolean).join(' · ');
+      li.innerHTML = '<b>' + orario(inc.t) + '</b> ' + inc.tipo + '<small>' + inc.veicoli.join(' + ') + ' (' + inc.profili.join(' + ') +
+        '), ' + inc.velocita_relativa_kmh + ' km/h di differenza' + (violazioni ? '<br>' + violazioni : '') + '</small>';
+      li.onclick = () => { t = Math.max(t0, inc.t - 3); imposta([inc.x - 60, inc.y - 35, inc.x + 60, inc.y + 35]); disegna(); };
+      ul.appendChild(li);
+    }
+  }
+
+  // Comandi
+  const cursore = document.getElementById('tempo'), bottone = document.getElementById('play');
+  function passo(ora) {
+    if (inMoto && ultimo !== null) {
+      t += (ora - ultimo) / 1000 * parseFloat(document.getElementById('velocita').value);
+      if (t >= t1) { t = t1; inMoto = false; bottone.textContent = '↺ Ricomincia'; }
+      cursore.value = Math.round((t - t0) / Math.max(t1 - t0, 1e-9) * 1000);
+      disegna();
+    }
+    ultimo = ora; requestAnimationFrame(passo);
+  }
+  bottone.onclick = () => {
+    if (t >= t1) t = t0;
+    inMoto = !inMoto; bottone.textContent = inMoto ? '⏸ Pausa' : '▶ Avvia';
+  };
+  cursore.oninput = () => { t = t0 + cursore.value / 1000 * (t1 - t0); disegna(); };
+  document.getElementById('vista').onclick = () => { zonaCritica = !zonaCritica; vistaIniziale(); disegna(); };
+
+  // Spostamento e ingrandimento
+  const dita = new Map(); let distanzaPrima = 0;
+  tela.addEventListener('pointerdown', e => { tela.setPointerCapture(e.pointerId); dita.set(e.pointerId, [e.clientX, e.clientY]); });
+  tela.addEventListener('pointermove', e => {
+    if (!dita.has(e.pointerId)) return;
+    const p = dita.get(e.pointerId);
+    if (dita.size === 1) { vista.cx -= (e.clientX - p[0]) / vista.scala; vista.cy += (e.clientY - p[1]) / vista.scala; }
+    dita.set(e.pointerId, [e.clientX, e.clientY]);
+    if (dita.size === 2) {
+      const [a, b] = [...dita.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (distanzaPrima) vista.scala *= d / distanzaPrima;
+      distanzaPrima = d;
+    }
+    disegna();
+  });
+  const rilascia = e => { dita.delete(e.pointerId); distanzaPrima = 0; };
+  tela.addEventListener('pointerup', rilascia); tela.addEventListener('pointercancel', rilascia);
+  tela.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = tela.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+    const wx = (mx - tela.clientWidth / 2) / vista.scala + vista.cx, wy = vista.cy - (my - tela.clientHeight / 2) / vista.scala;
+    vista.scala *= Math.exp(-e.deltaY * 0.0015);
+    vista.cx = wx - (mx - tela.clientWidth / 2) / vista.scala; vista.cy = wy + (my - tela.clientHeight / 2) / vista.scala;
+    disegna();
+  }, { passive: false });
+
+  addEventListener('resize', () => { ridimensiona(); });
+  ridimensiona();
+  requestAnimationFrame(passo);
+})();
+</script>
+</body>
+</html>

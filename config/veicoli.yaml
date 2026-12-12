@@ -1,0 +1,7 @@
+# Tipi di veicolo (sezione 3). Aggiungere un tipo = aggiungere una voce qui
+# e, se serve, nella composizione del traffico.
+auto:    {lunghezza: 4.5,  larghezza: 1.8, velocita_max_kmh: 130, accelerazione_max: 1.5, frenata_confortevole: 2.0, frenata_emergenza: 8.0}
+moto:    {lunghezza: 2.2,  larghezza: 0.8, velocita_max_kmh: 130, accelerazione_max: 2.5, frenata_confortevole: 2.5, frenata_emergenza: 8.0}
+furgone: {lunghezza: 6.0,  larghezza: 2.0, velocita_max_kmh: 110, accelerazione_max: 1.2, frenata_confortevole: 2.0, frenata_emergenza: 7.0}
+camion:  {lunghezza: 12.0, larghezza: 2.5, velocita_max_kmh: 80,  accelerazione_max: 0.6, frenata_confortevole: 1.5, frenata_emergenza: 6.0}
+autobus: {lunghezza: 12.0, larghezza: 2.5, velocita_max_kmh: 80,  accelerazione_max: 0.9, frenata_confortevole: 1.5, frenata_emergenza: 6.0}

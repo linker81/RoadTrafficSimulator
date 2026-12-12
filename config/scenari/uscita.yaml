@@ -1,0 +1,31 @@
+nome: Uscita con coda
+descrizione: >
+  Carreggiata a due corsie; al km 2 la corsia di destra dà accesso a una rampa
+  d'uscita che termina con un semaforo. Il semaforo smaltisce meno veicoli di
+  quanti vogliono uscire: la coda risale la rampa e poi la corsia di destra.
+  Comportamento chiave: salto della coda con taglio all'ultimo.
+limite_kmh: 90
+semaforo: {verde: 14, giallo: 3, rosso: 33}
+tratti:
+  - id: carreggiata
+    corsie: 2
+    geometria: [[0, 0], [2600, 0]]
+  - id: rampa
+    corsie: 1
+    limite_kmh: 50
+    geometria: [[2000, 0], [2080, -5], [2160, -20], [2300, -55]]
+    regola: semaforo
+    fase: 0
+  - id: dopo_semaforo
+    corsie: 1
+    limite_kmh: 50
+    geometria: [[2300, -55], [2360, -70]]
+connessioni:
+  - {da: carreggiata.0, partenza: 2000, a: rampa.0}
+  - {da: rampa.0, a: dopo_semaforo.0}
+ingressi:
+  - {nome: ovest, tratto: carreggiata, flusso: 2400, destinazioni: {est: 0.75, uscita: 0.25}}
+uscite:
+  - {nome: est, tratto: carreggiata}
+  - {nome: uscita, tratto: dopo_semaforo}
+vista: [1830, -55, 2090, 35]

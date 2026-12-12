@@ -1,0 +1,26 @@
+nome: Immissione in tangenziale
+descrizione: >
+  Carreggiata a due corsie con una rampa che entra da destra. La corsia 0 del
+  tratto è la corsia di accelerazione (200 m, da 1000 a 1200); oltre, fino a
+  1500 m, prosegue come corsia d'emergenza, percorribile solo da chi ha il
+  comportamento «uso_emergenza». Comportamenti chiave: ingresso forzato, uso
+  della corsia d'emergenza.
+limite_kmh: 90
+tratti:
+  - id: carreggiata
+    corsie: 3
+    geometria: [[0, 0], [2500, 0]]
+    corsie_parziali:
+      - {corsia: 0, da: 1000, a: 1200, a_scorretti: 1500, richiede: uso_emergenza}
+  - id: rampa
+    corsie: 1
+    limite_kmh: 60
+    geometria: [[600, -70], [800, -30], [920, -6], [1000, 0]]
+connessioni:
+  - {da: rampa.0, a: carreggiata.0}
+ingressi:
+  - {nome: tangenziale, corsie: [carreggiata.1, carreggiata.2], flusso: 100, destinazioni: {est: 1.0}}
+  - {nome: rampa, tratto: rampa, flusso: 10, destinazioni: {est: 1.0}}
+uscite:
+  - {nome: est, corsie: [carreggiata.1, carreggiata.2]}
+vista: [1060, -50, 1320, 40]

@@ -1,0 +1,16 @@
+# «Un comportamento alla volta» (sezione 9): si attiva una sola riga della tabella dei
+# comportamenti per volta, per attribuire il danno ai singoli comportamenti.
+nome: un_comportamento
+scenari: [rettilineo]
+quote: [0, 0.30, 1.0]
+livelli_domanda: [0.85]
+repliche: 6
+sovrascritture:
+  simulazione: {durata: 1800, riscaldamento: 300}
+varianti:
+  tutti: {}
+  solo distanza: {popolazione: {solo_comportamento: distanza}}
+  solo velocità: {popolazione: {solo_comportamento: velocita}}
+  solo sorpasso a destra: {popolazione: {solo_comportamento: sorpasso}}
+  solo cambio corsia: {popolazione: {solo_comportamento: cambio_corsia}}
+  solo freccia: {popolazione: {solo_comportamento: freccia}}

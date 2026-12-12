@@ -1,0 +1,1898 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulatore di traffico «Furbetti» — Interfaccia grafica</title>
+<style>
+  :root {
+    --sfondo: #f4f3ef; --carta: #fcfcfb; --carta2: #efede6; --testo: #121210; --testo2: #57564f;
+    --bordo: #dcdad0; --ombra: rgba(18, 18, 16, 0.06);
+    --prato: #e3e6d8; --asfalto: #6f7176; --asfalto-nodo: #7b7d82; --riga: #f1f1ec; --emergenza: #9a8f7a;
+    --ligio: #2a78d6; --furbetto: #eb6834; --convertito: #6250d6; --urto: #e34948; --ok: #128a5c; --contorno: #14161a;
+  }
+  :root[data-theme="dark"] {
+    --sfondo: #141413; --carta: #1d1d1b; --carta2: #262622; --testo: #f0efec; --testo2: #b5b3a8;
+    --bordo: #383832; --ombra: rgba(0, 0, 0, 0.35);
+    --prato: #232620; --asfalto: #4a4c51; --asfalto-nodo: #55575c; --riga: #b9b9b2; --emergenza: #6e6453;
+    --ligio: #4b95ef; --furbetto: #ee7645; --convertito: #9085e9; --urto: #ec6767; --ok: #29b37e; --contorno: #000;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; background: var(--sfondo); color: var(--testo);
+    font: 14.5px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  a { color: var(--ligio); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  /* Header */
+  header.top {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    padding: 10px 18px; background: var(--carta); border-bottom: 1px solid var(--bordo);
+    box-shadow: 0 1px 4px var(--ombra);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin-right: auto; }
+  .brand-dot { width: 12px; height: 12px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--ligio) 50%, var(--furbetto) 50%); flex: none; }
+  .brand h1 { font-size: 1.05rem; margin: 0; font-weight: 700; letter-spacing: -.01em; }
+  .badge { font-size: .74rem; padding: 2px 7px; border-radius: 999px; background: var(--carta2);
+    color: var(--testo2); border: 1px solid var(--bordo); font-weight: 600; }
+
+  nav.tabs { display: flex; flex-wrap: wrap; gap: 4px; background: var(--carta2); padding: 3px;
+    border-radius: 9px; border: 1px solid var(--bordo); }
+  nav.tabs button {
+    border: 0; background: transparent; color: var(--testo2); padding: 6px 12px; border-radius: 7px;
+    font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; transition: .12s;
+  }
+  nav.tabs button:hover { color: var(--testo); }
+  nav.tabs button.attivo { background: var(--carta); color: var(--testo); box-shadow: 0 1px 3px var(--ombra); }
+
+  .top-right { display: flex; align-items: center; gap: 8px; }
+  .pill { font-size: .8rem; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--bordo);
+    background: var(--carta2); color: var(--testo2); display: inline-flex; align-items: center; gap: 6px; }
+  .pill.attiva { border-color: var(--ligio); color: var(--ligio); background: color-mix(in srgb, var(--ligio) 10%, var(--carta)); }
+  .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+  .pill.attiva .dot { background: var(--ligio); animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .25; } }
+
+  /* Layout */
+  .wrap { max-width: 1520px; margin: 0 auto; padding: 14px 18px 40px; }
+  .split { display: grid; grid-template-columns: 370px minmax(0, 1fr); gap: 16px; align-items: start; }
+  @media (max-width: 1020px) { .split { grid-template-columns: 1fr; } }
+
+  .pannello { background: var(--carta); border: 1px solid var(--bordo); border-radius: 10px;
+    padding: 14px; box-shadow: 0 1px 3px var(--ombra); }
+  .pannello h2 { font-size: .95rem; margin: 0 0 10px; font-weight: 700; display: flex; align-items: center; justify-content: space-between; }
+  .pannello h3 { font-size: .82rem; text-transform: uppercase; letter-spacing: .04em; color: var(--testo2); margin: 14px 0 6px; }
+
+  /* Form controls */
+  .campo { margin-bottom: 10px; }
+  .campo label { display: flex; justify-content: space-between; align-items: baseline; font-size: .84rem;
+    color: var(--testo2); margin-bottom: 4px; font-weight: 500; }
+  .campo label strong { color: var(--testo); font-variant-numeric: tabular-nums; }
+  .riga2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .riga3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+  input[type=text], input[type=number], select, textarea {
+    width: 100%; font: inherit; font-size: .88rem; color: var(--testo); background: var(--sfondo);
+    border: 1px solid var(--bordo); border-radius: 6px; padding: 6px 9px;
+  }
+  textarea { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: .8rem; resize: vertical; }
+  input[type=range] { width: 100%; accent-color: var(--ligio); cursor: pointer; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid color-mix(in srgb, var(--ligio) 45%, transparent); border-color: var(--ligio); }
+
+  button.btn {
+    font: inherit; font-size: .88rem; font-weight: 600; padding: 7px 13px; border-radius: 7px;
+    border: 1px solid var(--bordo); background: var(--carta); color: var(--testo); cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: .12s;
+  }
+  button.btn:hover:not(:disabled) { border-color: var(--testo2); }
+  button.btn:disabled { opacity: .5; cursor: not-allowed; }
+  button.btn.primario { background: var(--ligio); border-color: var(--ligio); color: #fff; }
+  button.btn.primario:hover:not(:disabled) { filter: brightness(1.07); }
+  button.btn.pericolo { background: var(--urto); border-color: var(--urto); color: #fff; }
+  button.btn.piccolo { font-size: .8rem; padding: 4px 9px; }
+  .azioni { display: flex; gap: 8px; margin-top: 12px; }
+  .azioni .primario { flex: 1; }
+
+  details.sezione { border: 1px solid var(--bordo); border-radius: 7px; padding: 7px 10px;
+    margin-bottom: 9px; background: color-mix(in srgb, var(--sfondo) 55%, var(--carta)); }
+  details.sezione summary { cursor: pointer; font-weight: 600; font-size: .86rem; color: var(--testo); user-select: none; }
+  details.sezione[open] summary { margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px solid var(--bordo); }
+
+  .desc-box { font-size: .81rem; color: var(--testo2); background: var(--carta2); border-radius: 6px;
+    padding: 7px 9px; margin: -4px 0 10px; line-height: 1.4; }
+
+  .check-grid { display: grid; grid-template-columns: 1fr; gap: 4px; }
+  .check-row { display: flex; align-items: center; gap: 7px; font-size: .83rem; cursor: pointer; }
+  .check-row input { accent-color: var(--furbetto); }
+  .check-scenari { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; }
+
+  /* Progress & log */
+  .progresso-box { margin-top: 10px; padding: 10px; border-radius: 8px; border: 1px solid var(--bordo); background: var(--carta2); }
+  .barra-bg { height: 8px; border-radius: 999px; background: var(--bordo); overflow: hidden; margin: 6px 0; }
+  .barra-fg { height: 100%; width: 0%; background: var(--ligio); transition: width .2s; }
+  .progresso-txt { font-size: .82rem; color: var(--testo2); display: flex; justify-content: space-between; gap: 8px; }
+  .log-box { margin-top: 8px; max-height: 150px; overflow: auto; font: 12px/1.45 ui-monospace, Consolas, monospace;
+    background: var(--sfondo); border: 1px solid var(--bordo); border-radius: 6px; padding: 7px 9px; color: var(--testo2); white-space: pre-wrap; }
+  .errore-box { margin-top: 10px; padding: 9px 11px; border-radius: 7px; border: 1px solid var(--urto);
+    background: color-mix(in srgb, var(--urto) 12%, var(--carta)); color: var(--urto); font-size: .85rem; }
+
+  /* Subtabs */
+  .subtabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; border-bottom: 1px solid var(--bordo); padding-bottom: 8px; }
+  .subtabs button { border: 1px solid transparent; background: transparent; color: var(--testo2);
+    padding: 5px 11px; border-radius: 6px; font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; }
+  .subtabs button.attivo { background: var(--carta2); color: var(--testo); border-color: var(--bordo); }
+
+  /* Canvas player */
+  .player-grid { display: grid; grid-template-columns: minmax(0, 1fr) 250px; gap: 12px; }
+  @media (max-width: 1180px) { .player-grid { grid-template-columns: 1fr; } }
+  .scena { position: relative; background: var(--prato); border: 1px solid var(--bordo); border-radius: 8px; overflow: hidden; }
+  canvas#tela { display: block; width: 100%; height: 54vh; min-height: 330px; touch-action: none; cursor: grab; }
+  canvas#tela:active { cursor: grabbing; }
+  .orologio { position: absolute; left: 10px; top: 8px; background: var(--carta); border: 1px solid var(--bordo);
+    border-radius: 6px; padding: 3px 9px; font-variant-numeric: tabular-nums; font-size: .88rem; font-weight: 600; }
+  .comandi-anim { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+  .comandi-anim input[type=range] { flex: 1 1 160px; width: auto; }
+  .side-card { background: var(--sfondo); border: 1px solid var(--bordo); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+  .side-card h4 { font-size: .75rem; text-transform: uppercase; letter-spacing: .05em; color: var(--testo2); margin: 0 0 7px; }
+  .legenda-row { display: flex; align-items: center; gap: 7px; font-size: .82rem; margin: 3px 0; }
+  .campione { width: 20px; height: 9px; border-radius: 2px; border: 1px solid var(--contorno); flex: none; }
+  .numeri-live { display: grid; grid-template-columns: 1fr auto; gap: 3px 8px; font-size: .84rem; font-variant-numeric: tabular-nums; }
+  .numeri-live span:nth-child(odd) { color: var(--testo2); }
+  #anim-elenco { list-style: none; margin: 0; padding: 0; max-height: 220px; overflow: auto; font-size: .81rem; }
+  #anim-elenco li { padding: 5px 4px; border-top: 1px solid var(--bordo); cursor: pointer; }
+  #anim-elenco li:first-child { border-top: 0; }
+  #anim-elenco li:hover { background: var(--carta2); }
+  #anim-elenco li.futuro { opacity: .45; }
+  #anim-elenco small { color: var(--testo2); display: block; }
+
+  /* KPI & tables */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .kpi { background: var(--sfondo); border: 1px solid var(--bordo); border-radius: 8px; padding: 10px 12px; }
+  .kpi .k-lbl { font-size: .76rem; color: var(--testo2); text-transform: uppercase; letter-spacing: .04em; }
+  .kpi .k-val { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; margin-top: 2px; }
+  .kpi .k-sub { font-size: .78rem; color: var(--testo2); margin-top: 2px; }
+  .kpi.blu { border-left: 3px solid var(--ligio); }
+  .kpi.arancio { border-left: 3px solid var(--furbetto); }
+  .kpi.rosso { border-left: 3px solid var(--urto); }
+  .kpi.verde { border-left: 3px solid var(--ok); }
+
+  .tab-wrap { overflow-x: auto; margin-bottom: 12px; }
+  table.dati { width: 100%; border-collapse: collapse; font-size: .85rem; font-variant-numeric: tabular-nums; }
+  table.dati th, table.dati td { border: 1px solid var(--bordo); padding: 6px 9px; text-align: right; }
+  table.dati th:first-child, table.dati td:first-child { text-align: left; }
+  table.dati th { background: var(--carta2); font-weight: 600; color: var(--testo2); }
+  table.dati tr:hover td { background: color-mix(in srgb, var(--carta2) 45%, transparent); }
+
+  .bar-confronto { margin: 12px 0; padding: 12px; background: var(--sfondo); border: 1px solid var(--bordo); border-radius: 8px; }
+  .bar-row { display: grid; grid-template-columns: 90px 1fr 75px; gap: 10px; align-items: center; margin: 6px 0; font-size: .86rem; }
+  .bar-track { height: 14px; background: var(--carta2); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; }
+
+  .iframe-report { width: 100%; height: 74vh; min-height: 520px; border: 1px solid var(--bordo); border-radius: 8px; background: #fff; }
+  .vuoto { padding: 38px 20px; text-align: center; color: var(--testo2); border: 1px dashed var(--bordo); border-radius: 8px; }
+  .vuoto strong { display: block; color: var(--testo); margin-bottom: 4px; font-size: 1rem; }
+
+  .archivio-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-bottom: 14px; }
+  .arch-card { background: var(--sfondo); border: 1px solid var(--bordo); border-radius: 8px; padding: 11px;
+    display: flex; flex-direction: column; gap: 6px; }
+  .arch-card.attivo { border-color: var(--ligio); box-shadow: 0 0 0 2px color-mix(in srgb, var(--ligio) 20%, transparent); }
+  .arch-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .arch-meta { font-size: .78rem; color: var(--testo2); }
+  .arch-btns { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+  .chip { display: inline-block; font-size: .72rem; padding: 1px 7px; border-radius: 999px; background: var(--carta2); border: 1px solid var(--bordo); color: var(--testo2); }
+  .chip.si { color: var(--ok); border-color: var(--ok); }
+  .chip.no { color: var(--urto); border-color: var(--urto); }
+
+  /* Tooltip */
+  .lbl-main { display: inline-flex; align-items: center; gap: 5px; }
+  .tip-q { display: inline-flex; align-items: center; justify-content: center; width: 14px; height: 14px;
+    border-radius: 50%; font-size: 10px; font-weight: 700; line-height: 1;
+    border: 1px solid var(--bordo); color: var(--testo2); background: var(--carta2);
+    opacity: .72; transition: opacity .12s, border-color .12s, color .12s; flex: none; cursor: help; }
+  .campo[data-tip]:hover .tip-q, .campo[data-tip]:focus-within .tip-q { opacity: 1; border-color: var(--ligio); color: var(--ligio); }
+  #gui-tip { position: fixed; left: 0; top: 0; z-index: 9999; pointer-events: none;
+    max-width: 310px; padding: 7px 10px; border-radius: 7px;
+    background: #1b1b18; color: #f6f5f0; border: 1px solid #3c3c36;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .28);
+    font: 12.5px/1.42 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    opacity: 0; transform: translateY(3px); transition: opacity .12s ease, transform .12s ease; }
+  :root[data-theme="dark"] #gui-tip { background: #2c2c27; color: #f7f6f1; border-color: #55554c; }
+  #gui-tip.visibile { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="brand">
+    <span class="brand-dot"></span>
+    <h1>Simulatore di traffico — «Furbetti»</h1>
+    <span class="badge" id="ver-badge" data-tip="Versione installata del motore di simulazione simtraffico.">v1.0.0</span>
+  </div>
+
+  <nav class="tabs" role="tablist">
+    <button class="attivo" data-tab="singola" data-tip="Esegue una singola simulazione con animazione 2D interattiva, KPI, tabella incidenti ed esportazione.">Simulazione singola</button>
+    <button data-tab="esperimento" data-tip="Esegue una griglia di simulazioni su più scenari, quote e domande in parallelo e genera il rapporto HTML con ipotesi H1–H3.">Esperimenti batch</button>
+    <button data-tab="singolo" data-tip="Verifica l'ipotesi H1: confronta lo stesso identico veicolo immerso in traffico di soli ligi, una volta da ligio e una volta da furbetto.">Furbetto singolo</button>
+    <button data-tab="imitazione" data-tip="Simula turni (giorni) successivi in cui parte dei conducenti adotta il profilo più veloce fino all'equilibrio.">Imitazione a turni</button>
+    <button data-tab="archivio" data-tip="Misura la capacità massima a soli ligi e permette di consultare, rigenerare o scaricare rapporti e animazioni salvati.">Archivio &amp; Capacità</button>
+  </nav>
+
+  <div class="top-right">
+    <span class="pill" id="stato-pill" data-tip="Stato del server locale: indica se è pronto o quante simulazioni stanno girando in background."><span class="dot"></span><span id="stato-testo">Pronto</span></span>
+    <button class="btn piccolo" id="btn-tema" data-tip="Alterna tra tema chiaro e tema scuro per l'interfaccia e la mappa 2D.">Tema</button>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ===================== TAB 1: SIMULAZIONE SINGOLA ===================== -->
+  <section id="tab-singola" class="tab-view">
+    <div class="split">
+      <div class="pannello">
+        <h2>Configurazione simulazione</h2>
+
+        <div class="campo" data-tip="Sceglie la geometria stradale da simulare (rettilineo, immissione, incrocio, rotonda, uscita, restringimenti o scenari personalizzati).">
+          <label>Scenario</label>
+          <select id="s-scenario"></select>
+        </div>
+        <div class="desc-box" id="s-desc"></div>
+
+        <div class="campo" id="s-reg-wrap" hidden data-tip="Regola di precedenza dell'incrocio: stop (precedenza alla strada principale), destra (precedenza a destra) o semaforo (due fasi alternate).">
+          <label>Regolazione incrocio</label>
+          <select id="s-regolazione"></select>
+        </div>
+
+        <div class="campo" data-tip="Percentuale iniziale di conducenti «furbetti» nella popolazione (0% = tutti ligi, 100% = tutti furbetti).">
+          <label>Quota di furbetti <strong id="s-quota-val">30%</strong></label>
+          <input type="range" id="s-quota" min="0" max="100" step="1" value="30">
+        </div>
+
+        <div class="campo" data-tip="Moltiplicatore del flusso di traffico rispetto alla domanda base dello scenario (es. 0,5× scorrevole, 1,0× intenso, >1,2× congestione).">
+          <label>Fattore di domanda <strong id="s-fattore-val">1,00×</strong></label>
+          <input type="range" id="s-fattore" min="0.1" max="2.0" step="0.05" value="1.0">
+        </div>
+
+        <div class="riga2">
+          <div class="campo" data-tip="Durata complessiva della simulazione in secondi simulati (es. 600 s = 10 min, 3600 s = 1 ora).">
+            <label>Durata (s)</label>
+            <input type="number" id="s-durata" min="60" max="7200" step="60" value="600">
+          </div>
+          <div class="campo" data-tip="Secondi iniziali esclusi da KPI e conteggio incidenti per far andare a regime il traffico sulla rete.">
+            <label>Riscaldamento (s)</label>
+            <input type="number" id="s-riscaldamento" min="0" max="3600" step="30" value="120">
+          </div>
+        </div>
+
+        <div class="riga2">
+          <div class="campo" data-tip="Seme del generatore casuale (numeri casuali comuni): a parità di seme si riproduce la stessa identica sequenza di arrivi.">
+            <label>Seme casuale</label>
+            <input type="number" id="s-seme" min="0" max="999999" value="1">
+          </div>
+          <div class="campo" data-tip="Secondi per cui i veicoli incidentati restano fermi in corsia bloccando il traffico prima della rimozione (0 = spariscono subito).">
+            <label>Blocco incidente (s)</label>
+            <input type="number" id="s-blocco" min="0" max="1800" step="30" value="300">
+          </div>
+        </div>
+
+        <details class="sezione">
+          <summary data-tip="Configura i profili di guida, l'intensità della scorrettezza e quali singoli comportamenti scorretti abilitare.">Comportamenti scorretti e profili</summary>
+          <div class="riga2" style="margin-bottom:8px">
+            <div class="campo" style="margin:0" data-tip="Profilo di guida assegnato ai conducenti regolari (di default «ligio»).">
+              <label>Profilo base</label>
+              <select id="s-prof-base"></select>
+            </div>
+            <div class="campo" style="margin:0" data-tip="Profilo di guida assegnato ai conducenti scorretti (di default «furbetto»).">
+              <label>Profilo scorretto</label>
+              <select id="s-prof-scorretto"></select>
+            </div>
+          </div>
+          <div class="campo" data-tip="Scala continua di aggressività dei furbetti: 0 equivale al profilo base, 1 applica integralmente il profilo scorretto, i valori intermedi interpolano.">
+            <label>Intensità scorrettezza <strong id="s-intensita-val">1,00</strong></label>
+            <input type="range" id="s-intensita" min="0" max="1" step="0.05" value="1.0">
+          </div>
+          <div style="display:flex;gap:6px;margin-bottom:7px">
+            <button type="button" class="btn piccolo" id="btn-comp-tutti" data-tip="Seleziona tutti i 10 comportamenti scorretti.">Tutti</button>
+            <button type="button" class="btn piccolo" id="btn-comp-nessuno" data-tip="Deseleziona tutti i comportamenti scorretti (utile per isolarne uno solo).">Nessuno</button>
+          </div>
+          <div class="check-grid" id="s-comportamenti"></div>
+        </details>
+
+        <details class="sezione">
+          <summary data-tip="Percentuali dei diversi tipi di veicolo (auto, furgone, camion, bus, moto) con le rispettive dimensioni fisiche reali.">Composizione veicoli (%)</summary>
+          <div id="s-composizione"></div>
+        </details>
+
+        <details class="sezione">
+          <summary data-tip="Parametri psicofisici del conducente umano (HDM) e dinamica di conversione per torto subito.">Conducente e imitazione</summary>
+          <div class="riga3">
+            <div class="campo" data-tip="Tempo di reazione medio (s): ritardo con cui il conducente applica accelerazioni e frenate rispetto agli stimoli.">
+              <label>Reazione (s)</label>
+              <input type="number" id="s-reazione" min="0.3" max="2.0" step="0.1" value="1.0">
+            </div>
+            <div class="campo" data-tip="Errore relativo nella stima di distanze e velocità dei veicoli circostanti (0 = percezione perfetta).">
+              <label>Errore stima</label>
+              <input type="number" id="s-errore" min="0" max="0.2" step="0.01" value="0.05">
+            </div>
+            <div class="campo" data-tip="Variabilità individuale tra conducenti dello stesso profilo (deviazione standard relativa attorno ai valori medi).">
+              <label>Variabilità</label>
+              <input type="number" id="s-var" min="0" max="0.3" step="0.02" value="0.10">
+            </div>
+          </div>
+          <label class="check-row" style="margin-bottom:6px" data-tip="Se attiva, un conducente ligio che subisce una frenata brusca imposta o un taglio coda può diventare furbetto durante la corsa.">
+            <input type="checkbox" id="s-torto-attiva"> Attiva imitazione «reazione al torto subito»
+          </label>
+          <div class="campo" data-tip="Probabilità che un conducente ligio si converta in furbetto ogni volta che subisce un torto nel traffico.">
+            <label>Probabilità conversione per torto <strong id="s-torto-val">5%</strong></label>
+            <input type="range" id="s-torto-prob" min="0" max="0.5" step="0.01" value="0.05">
+          </div>
+        </details>
+
+        <details class="sezione">
+          <summary data-tip="Opzioni per la registrazione dei fotogrammi, il passo temporale di simulazione e le soglie dei quasi-incidenti.">Animazione e parametri avanzati</summary>
+          <label class="check-row" style="margin-bottom:8px" data-tip="Salva i fotogrammi per il player 2D e l'esportazione HTML/CSV. Disattivalo per risparmiare memoria su simulazioni molto lunghe.">
+            <input type="checkbox" id="s-registra-anim" checked> Registra fotogrammi per animazione e traccia
+          </label>
+          <div class="riga2">
+            <div class="campo" data-tip="Secondo iniziale della finestra registrata per l'animazione (lascia vuoto per scelta automatica).">
+              <label>Finestra da (s)</label>
+              <input type="number" id="s-fin-da" min="0" placeholder="auto">
+            </div>
+            <div class="campo" data-tip="Secondo finale della finestra registrata per l'animazione (lascia vuoto per arrivare fino alla fine).">
+              <label>Finestra a (s)</label>
+              <input type="number" id="s-fin-a" min="0" placeholder="fine">
+            </div>
+          </div>
+          <div class="riga2">
+            <div class="campo" data-tip="Passo di integrazione temporale dt (s). Valore consigliato 0,1 s; passi più piccoli aumentano la precisione ma rallentano il calcolo.">
+              <label>Passo dt (s)</label>
+              <input type="number" id="s-passo" min="0.05" max="0.5" step="0.05" value="0.1">
+            </div>
+            <div class="campo" data-tip="Intervallo in secondi tra due fotogrammi salvati per l'animazione e la traccia CSV (es. 0,5 s = 2 fotogrammi/s).">
+              <label>Intervallo traccia (s)</label>
+              <input type="number" id="s-int-traccia" min="0.1" max="2.0" step="0.1" value="0.5">
+            </div>
+          </div>
+          <div class="riga3">
+            <div class="campo" data-tip="Soglia di Time-To-Collision (s): sotto questo tempo stimato all'urto viene contato un quasi-incidente longitudinale.">
+              <label>TTC (s)</label>
+              <input type="number" id="s-ttc" min="0.2" max="5" step="0.1" value="1.5">
+            </div>
+            <div class="campo" data-tip="Soglia di Post-Encroachment Time (s): intervallo minimo tra due passaggi in conflitto sotto cui si conta un quasi-incidente trasversale.">
+              <label>PET (s)</label>
+              <input type="number" id="s-pet" min="0.2" max="5" step="0.1" value="1.0">
+            </div>
+            <div class="campo" data-tip="Decelerazione (m/s²) oltre la quale una frenata viene conteggiata come «frenata brusca».">
+              <label>Frenata (m/s²)</label>
+              <input type="number" id="s-fren" min="1" max="8" step="0.5" value="4.0">
+            </div>
+          </div>
+        </details>
+
+        <div class="azioni">
+          <button class="btn primario" id="btn-s-avvia" data-tip="Avvia la simulazione singola in background sul server locale con i parametri selezionati.">▶ Avvia simulazione</button>
+          <button class="btn pericolo" id="btn-s-ferma" hidden data-tip="Interrompe la simulazione attualmente in corso.">■ Ferma</button>
+        </div>
+
+        <div class="progresso-box" id="s-prog-box" hidden>
+          <div class="progresso-txt"><span id="s-prog-msg">In corso...</span><strong id="s-prog-pct">0%</strong></div>
+          <div class="barra-bg"><div class="barra-fg" id="s-prog-bar"></div></div>
+        </div>
+        <div class="errore-box" id="s-err" hidden></div>
+      </div>
+
+      <div class="pannello">
+        <div class="subtabs" id="s-subtabs">
+          <button class="attivo" data-sub="anim" data-tip="Player 2D interattivo della simulazione con zoom, pan e salto agli incidenti.">Animazione</button>
+          <button data-sub="metriche" data-tip="Indicatori sintetici (throughput, tempi, ritardi, sicurezza) e confronto tra ligi e furbetti.">Metriche e KPI</button>
+          <button data-sub="incidenti" data-tip="Registro dettagliato di ogni incidente con filtro di ricerca e salto diretto al momento dell'urto.">Incidenti (<span id="s-cnt-inc">0</span>)</button>
+          <button data-sub="esporta" data-tip="Scarica animazione HTML autonoma, traccia CSV o risultati JSON e consulta la configurazione usata.">Esporta &amp; Config</button>
+        </div>
+
+        <div id="s-vuoto" class="vuoto">
+          <strong>Nessuna simulazione eseguita in questa sessione</strong>
+          Scegli uno scenario a sinistra e premi «Avvia simulazione» per vedere animazione, metriche e incidenti.
+        </div>
+
+        <div id="s-risultati" hidden>
+          <!-- Subtab Animazione -->
+          <div id="sub-anim">
+            <div id="anim-non-reg" class="vuoto" hidden>
+              <strong>Animazione non registrata</strong>
+              Attiva «Registra fotogrammi per animazione e traccia» e rilancia la simulazione.
+            </div>
+            <div id="anim-wrap" class="player-grid">
+              <div>
+                <div class="scena">
+                  <canvas id="tela" data-tip="Mappa 2D interattiva: trascina per spostare l'inquadratura, usa la rotella per ingrandire o ridurre."></canvas>
+                  <div class="orologio" id="anim-orologio" data-tip="Istante simulato attualmente visualizzato (minuti:secondi).">0:00</div>
+                </div>
+                <div class="comandi-anim">
+                  <button class="btn piccolo" id="anim-play" data-tip="Avvia, mette in pausa o fa ripartire la riproduzione dell'animazione.">⏸ Pausa</button>
+                  <select id="anim-vel" style="width:auto" data-tip="Velocità di riproduzione rispetto al tempo simulato (da 0,5× rallentato fino a 16× accelerato).">
+                    <option value="0.5">0,5×</option><option value="1">1×</option>
+                    <option value="2" selected>2×</option><option value="4">4×</option>
+                    <option value="8">8×</option><option value="16">16×</option>
+                  </select>
+                  <input type="range" id="anim-tempo" min="0" max="1000" value="0" data-tip="Barra temporale: trascina per spostarti subito a qualunque istante registrato.">
+                  <button class="btn piccolo" id="anim-vista" data-tip="Alterna tra lo zoom sulla zona critica (nodo/immissione) e la vista sull'intera rete stradale.">Vista intera</button>
+                </div>
+                <p style="font-size:.79rem;color:var(--testo2);margin:6px 0 0">
+                  Trascina per spostare la vista, rotella per ingrandire. Clicca un incidente per saltare a 3 s prima dell'urto.
+                </p>
+              </div>
+              <div>
+                <div class="side-card">
+                  <h4>Legenda</h4>
+                  <div class="legenda-row"><span class="campione" style="background:var(--ligio)"></span>Conducente ligio</div>
+                  <div class="legenda-row"><span class="campione" style="background:var(--furbetto)"></span>Furbetto</div>
+                  <div class="legenda-row" id="anim-leg-conv" hidden><span class="campione" style="background:var(--convertito)"></span>Ligio convertito</div>
+                  <div class="legenda-row"><span class="campione" style="background:var(--urto)"></span>Veicolo incidentato</div>
+                  <div class="legenda-row" id="anim-leg-emerg" hidden><span class="campione" style="background:var(--emergenza)"></span>Corsia d'emergenza</div>
+                </div>
+                <div class="side-card">
+                  <h4>In questo momento</h4>
+                  <div class="numeri-live">
+                    <span>Veicoli presenti</span><strong id="anim-n-veh">0</strong>
+                    <span>di cui furbetti</span><strong id="anim-n-furb">0</strong>
+                    <span>Fermi per urto</span><strong id="anim-n-fermi">0</strong>
+                    <span>Incidenti finora</span><strong id="anim-n-inc">0</strong>
+                  </div>
+                </div>
+                <div class="side-card">
+                  <h4>Incidenti</h4>
+                  <ul id="anim-elenco"><li style="cursor:default;color:var(--testo2)">Nessun incidente.</li></ul>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Subtab Metriche -->
+          <div id="sub-metriche" hidden>
+            <div class="kpi-grid" id="s-kpi"></div>
+            <div class="bar-confronto" id="s-confronto" hidden></div>
+            <div class="riga2">
+              <div class="tab-wrap"><table class="dati" id="s-tab-sistema"></table></div>
+              <div class="tab-wrap"><table class="dati" id="s-tab-sicurezza"></table></div>
+            </div>
+          </div>
+
+          <!-- Subtab Incidenti -->
+          <div id="sub-incidenti" hidden>
+            <div style="display:flex;gap:8px;margin-bottom:8px;align-items:center">
+              <input type="text" id="s-inc-filtro" placeholder="Filtra per corsia, tipo, profilo o infrazione..." style="max-width:340px" data-tip="Filtra in tempo reale la tabella incidenti cercando per corsia, tipo d'urto, tipo di veicolo, profilo o infrazione.">
+              <span style="font-size:.82rem;color:var(--testo2)" id="s-inc-info"></span>
+            </div>
+            <div class="tab-wrap">
+              <table class="dati" id="s-tab-inc"></table>
+            </div>
+          </div>
+
+          <!-- Subtab Esporta -->
+          <div id="sub-esporta" hidden>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+              <button class="btn primario" id="btn-dl-anim" data-tip="Scarica un file HTML autonomo con l'animazione 2D interattiva apribile anche senza server.">⬇ Scarica animazione HTML</button>
+              <button class="btn" id="btn-dl-traccia" data-tip="Scarica il file CSV con posizioni, corsie, velocità e stati dei veicoli a ogni istante campionato.">⬇ Scarica traccia CSV</button>
+              <button class="btn" id="btn-dl-json" data-tip="Scarica un file JSON con tutte le metriche aggregate, la lista incidenti e la configurazione usata.">⬇ Scarica risultati JSON</button>
+            </div>
+            <h3>Configurazione usata</h3>
+            <pre class="log-box" style="max-height:360px" id="s-cfg-dump"></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 2: ESPERIMENTI BATCH ===================== -->
+  <section id="tab-esperimento" class="tab-view" hidden>
+    <div class="split">
+      <div class="pannello">
+        <h2>Esperimento in batch</h2>
+
+        <div class="campo" data-tip="Carica una griglia predefinita salvata in config/esperimenti/ (es. rapido, completo, sensibilita, singoli_comportamenti).">
+          <label>Preset da <code>config/esperimenti/</code></label>
+          <select id="e-preset"></select>
+        </div>
+
+        <div class="campo" data-tip="Seleziona uno o più scenari stradali da includere nell'esperimento batch.">
+          <label>Scenari</label>
+          <div class="check-scenari" id="e-scenari"></div>
+        </div>
+
+        <div class="campo" data-tip="Elenco di quote di furbetti comprese tra 0 e 1, separate da virgola (es. 0, 0.1, 0.3, 0.5, 1.0).">
+          <label>Quote di furbetti (0–1, separate da virgola)</label>
+          <input type="text" id="e-quote" value="0, 0.1, 0.3, 0.5, 1.0">
+        </div>
+
+        <div class="campo" data-tip="Livelli di domanda espressi come frazioni della capacità a soli ligi (es. 0.5 scorrevole, 0.85 quasi saturo, 1.1 sovrasaturo).">
+          <label>Livelli di domanda (frazioni della capacità)</label>
+          <input type="text" id="e-livelli" value="0.5, 0.85, 1.1">
+        </div>
+
+        <div class="riga3">
+          <div class="campo" data-tip="Numero di repliche indipendenti (con semi diversi) per ciascuna cella della griglia, usate per stimare gli intervalli di confidenza.">
+            <label>Repliche</label>
+            <input type="number" id="e-repliche" min="1" max="100" value="4">
+          </div>
+          <div class="campo" data-tip="Durata in secondi simulati di ciascuna singola corsa del batch.">
+            <label>Durata (s)</label>
+            <input type="number" id="e-durata" min="120" max="7200" step="60" value="1200">
+          </div>
+          <div class="campo" data-tip="Secondi iniziali di riscaldamento scartati dalle metriche in ogni simulazione del batch.">
+            <label>Riscald. (s)</label>
+            <input type="number" id="e-riscaldamento" min="0" max="3600" step="30" value="300">
+          </div>
+        </div>
+
+        <div class="riga2">
+          <div class="campo" data-tip="Nome della sottocartella dentro risultati/ in cui salvare CSV, grafici e rapporto.html.">
+            <label>Cartella uscita</label>
+            <input type="text" id="e-uscita" value="esperimento_gui">
+          </div>
+          <div class="campo" data-tip="Numero di processi CPU paralleli usati per eseguire più simulazioni contemporaneamente.">
+            <label>Processi paralleli</label>
+            <input type="number" id="e-proc" min="1" max="32" value="4">
+          </div>
+        </div>
+
+        <details class="sezione">
+          <summary data-tip="Definisce in formato JSON eventuali varianti di configurazione da confrontare sulla stessa griglia (es. sensibilità o singolo comportamento).">Varianti e sovrascritture (JSON opzionale)</summary>
+          <div class="campo" data-tip="Mappa JSON {nome_variante: {sovrascritture_config}} eseguita su tutta la griglia; lascia vuoto per una sola variante base.">
+            <label>Varianti (es. sensibilità o un comportamento)</label>
+            <textarea id="e-varianti" rows="5" placeholder='{"base": {}}'></textarea>
+          </div>
+        </details>
+
+        <div class="desc-box" id="e-stima" data-tip="Numero totale di simulazioni che verranno eseguite moltiplicando scenari, quote, livelli di domanda, repliche e varianti."></div>
+
+        <div class="azioni">
+          <button class="btn primario" id="btn-e-avvia" data-tip="Calibra la capacità, esegue tutte le simulazioni della griglia in parallelo e genera il rapporto HTML finale.">▶ Avvia esperimento</button>
+          <button class="btn pericolo" id="btn-e-ferma" hidden data-tip="Annulla l'esperimento batch in corso.">■ Annulla</button>
+        </div>
+
+        <div class="progresso-box" id="e-prog-box" hidden>
+          <div class="progresso-txt"><span id="e-prog-msg">In corso...</span><strong id="e-prog-pct">0%</strong></div>
+          <div class="barra-bg"><div class="barra-fg" id="e-prog-bar"></div></div>
+          <div class="log-box" id="e-log"></div>
+        </div>
+        <div class="errore-box" id="e-err" hidden></div>
+      </div>
+
+      <div class="pannello">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+          <h2 style="margin:0">Rapporto esperimento</h2>
+          <div id="e-azioni-out" style="display:flex;gap:6px;flex-wrap:wrap" hidden>
+            <a class="btn piccolo" id="e-link-apri" target="_blank" data-tip="Apre il rapporto HTML completo dell'esperimento in una nuova scheda del browser.">↗ Apri in nuova scheda</a>
+            <a class="btn piccolo" id="e-link-csv" data-tip="Scarica la tabella CSV con tutte le metriche per ogni replica dell'esperimento.">⬇ risultati.csv</a>
+            <a class="btn piccolo" id="e-link-inc" data-tip="Scarica il registro CSV dettagliato di tutti gli incidenti avvenuti nel batch.">⬇ incidenti.csv</a>
+          </div>
+        </div>
+        <div id="e-vuoto" class="vuoto">
+          <strong>Nessun esperimento completato</strong>
+          Scegli un preset (es. <code>rapido</code>) o personalizza la griglia e avvia l'esperimento. Al termine il rapporto completo con grafici e tabella H1–H3 comparirà qui.
+        </div>
+        <iframe id="e-iframe" class="iframe-report" hidden></iframe>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 3: FURBETTO SINGOLO ===================== -->
+  <section id="tab-singolo" class="tab-view" hidden>
+    <div class="split">
+      <div class="pannello">
+        <h2>Esperimento «Furbetto singolo» (H1)</h2>
+        <p class="desc-box">Confronto appaiato: lo stesso identico veicolo nello stesso traffico di soli ligi, una volta da ligio e una volta da furbetto.</p>
+
+        <div class="campo" data-tip="Scenario stradale su cui misurare il vantaggio individuale del singolo furbetto.">
+          <label>Scenario</label>
+          <select id="f-scenario"></select>
+        </div>
+        <div class="riga2">
+          <div class="campo" data-tip="Numero di coppie appaiate (stesso traffico di ligi, stesso veicolo sonda provato una volta da ligio e una da furbetto).">
+            <label>Repliche (coppie)</label>
+            <input type="number" id="f-repliche" min="2" max="100" value="8">
+          </div>
+          <div class="campo" data-tip="Moltiplicatore di domanda rispetto al flusso base dello scenario.">
+            <label>Fattore domanda</label>
+            <input type="number" id="f-fattore" min="0.1" max="2.0" step="0.05" value="0.7">
+          </div>
+        </div>
+        <div class="riga2">
+          <div class="campo" data-tip="Durata in secondi simulati di ciascuna simulazione della coppia.">
+            <label>Durata (s)</label>
+            <input type="number" id="f-durata" min="180" max="7200" step="60" value="900">
+          </div>
+          <div class="campo" data-tip="Secondi iniziali di stabilizzazione del traffico prima di inserire il veicolo sonda.">
+            <label>Riscaldamento (s)</label>
+            <input type="number" id="f-riscaldamento" min="0" max="1800" step="30" value="300">
+          </div>
+        </div>
+        <div class="riga2">
+          <div class="campo" data-tip="Nome della sottocartella dentro risultati/ in cui salvare il CSV dei confronti appaiati.">
+            <label>Cartella uscita</label>
+            <input type="text" id="f-uscita" value="singolo_gui">
+          </div>
+          <div class="campo" data-tip="Numero di processi CPU paralleli per eseguire più coppie contemporaneamente.">
+            <label>Processi</label>
+            <input type="number" id="f-proc" min="1" max="32" value="4">
+          </div>
+        </div>
+
+        <div class="azioni">
+          <button class="btn primario" id="btn-f-avvia" data-tip="Avvia le simulazioni appaiate e calcola il vantaggio medio individuale con intervallo di confidenza al 95%.">▶ Avvia confronto appaiato</button>
+          <button class="btn pericolo" id="btn-f-ferma" hidden data-tip="Annulla il confronto appaiato in corso.">■ Annulla</button>
+        </div>
+        <div class="progresso-box" id="f-prog-box" hidden>
+          <div class="progresso-txt"><span id="f-prog-msg">In corso...</span><strong id="f-prog-pct">0%</strong></div>
+          <div class="barra-bg"><div class="barra-fg" id="f-prog-bar"></div></div>
+        </div>
+        <div class="errore-box" id="f-err" hidden></div>
+      </div>
+
+      <div class="pannello">
+        <h2>Esito confronto individuale</h2>
+        <div id="f-vuoto" class="vuoto">
+          <strong>Nessun risultato ancora</strong>
+          Avvia un esperimento «Furbetto singolo» per misurare il vantaggio individuale con intervallo di confidenza al 95%.
+        </div>
+        <div id="f-out" hidden>
+          <div class="kpi-grid" id="f-kpi"></div>
+          <div class="tab-wrap"><table class="dati" id="f-tab"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 4: IMITAZIONE A TURNI ===================== -->
+  <section id="tab-imitazione" class="tab-view" hidden>
+    <div class="split">
+      <div class="pannello">
+        <h2>Imitazione a turni</h2>
+        <p class="desc-box">Simula «giorni» successivi sullo stesso tragitto: dopo ogni turno una parte dei conducenti adotta il profilo più rapido.</p>
+
+        <div class="campo" data-tip="Scenario stradale ripetuto su più turni per studiare come si diffonde il comportamento scorretto.">
+          <label>Scenario</label>
+          <select id="i-scenario"></select>
+        </div>
+        <div class="riga2">
+          <div class="campo" data-tip="Numero totale di turni («giorni») consecutivi da simulare.">
+            <label>Numero di turni</label>
+            <input type="number" id="i-turni" min="2" max="100" value="12">
+          </div>
+          <div class="campo" data-tip="Numero di repliche mediate in ogni turno per stimare in modo affidabile i tempi di ligi e furbetti.">
+            <label>Repliche per turno</label>
+            <input type="number" id="i-rep" min="1" max="20" value="4">
+          </div>
+        </div>
+        <div class="riga2">
+          <div class="campo" data-tip="Quota iniziale di furbetti al turno 0 (tra 0,01 e 0,99).">
+            <label>Quota iniziale</label>
+            <input type="number" id="i-quota" min="0.01" max="0.99" step="0.01" value="0.05">
+          </div>
+          <div class="campo" data-tip="Velocità di aggiornamento della quota di furbetti da un turno al successivo in risposta al vantaggio percepito.">
+            <label>Velocità imitazione</label>
+            <input type="number" id="i-vel" min="0.01" max="0.5" step="0.01" value="0.05">
+          </div>
+        </div>
+        <div class="riga3">
+          <div class="campo" data-tip="Fattore di domanda applicato al flusso base dello scenario in tutti i turni.">
+            <label>Domanda</label>
+            <input type="number" id="i-fattore" min="0.1" max="2.0" step="0.05" value="0.72">
+          </div>
+          <div class="campo" data-tip="Durata in secondi simulati di ciascuna replica di turno.">
+            <label>Durata (s)</label>
+            <input type="number" id="i-durata" min="180" max="7200" step="60" value="900">
+          </div>
+          <div class="campo" data-tip="Secondi iniziali di riscaldamento scartati in ogni replica di turno.">
+            <label>Riscald. (s)</label>
+            <input type="number" id="i-riscaldamento" min="0" max="1800" step="30" value="300">
+          </div>
+        </div>
+        <div class="riga2">
+          <div class="campo" data-tip="Nome della sottocartella dentro risultati/ dove salvare CSV e grafico di diffusione.">
+            <label>Cartella uscita</label>
+            <input type="text" id="i-uscita" value="imitazione_gui">
+          </div>
+          <div class="campo" data-tip="Numero di processi CPU paralleli usati per le repliche di ogni turno.">
+            <label>Processi</label>
+            <input type="number" id="i-proc" min="1" max="32" value="4">
+          </div>
+        </div>
+
+        <div class="azioni">
+          <button class="btn primario" id="btn-i-avvia" data-tip="Avvia la simulazione evolutiva a turni e mostra grafico e tabella di convergenza verso l'equilibrio.">▶ Avvia imitazione</button>
+          <button class="btn pericolo" id="btn-i-ferma" hidden data-tip="Annulla la simulazione di imitazione a turni in corso.">■ Annulla</button>
+        </div>
+        <div class="progresso-box" id="i-prog-box" hidden>
+          <div class="progresso-txt"><span id="i-prog-msg">In corso...</span><strong id="i-prog-pct">0%</strong></div>
+          <div class="barra-bg"><div class="barra-fg" id="i-prog-bar"></div></div>
+          <div class="log-box" id="i-log"></div>
+        </div>
+        <div class="errore-box" id="i-err" hidden></div>
+      </div>
+
+      <div class="pannello">
+        <h2>Diffusione ed equilibrio</h2>
+        <div id="i-vuoto" class="vuoto">
+          <strong>Nessuna simulazione di imitazione eseguita</strong>
+          Avvia l'imitazione a turni a sinistra per osservare l'andamento della quota di furbetti, del tempo medio e del throughput.
+        </div>
+        <div id="i-out" hidden>
+          <div class="kpi-grid" id="i-kpi"></div>
+          <iframe id="i-iframe" class="iframe-report" style="height:56vh;min-height:420px;margin-bottom:12px"></iframe>
+          <div class="tab-wrap"><table class="dati" id="i-tab"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== TAB 5: ARCHIVIO & CAPACITÀ ===================== -->
+  <section id="tab-archivio" class="tab-view" hidden>
+    <div class="pannello" style="margin-bottom:14px">
+      <h2>Misura rapida della capacità (soli ligi)</h2>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+        <div class="campo" style="margin:0;min-width:210px" data-tip="Scenario stradale di cui stimare la capacità massima con traffico 100% ligio.">
+          <label>Scenario</label>
+          <select id="c-scenario"></select>
+        </div>
+        <div class="campo" id="c-reg-wrap" style="margin:0;min-width:140px" hidden data-tip="Regolazione dell'incrocio (stop, destra o semaforo) per la prova di capacità.">
+          <label>Regolazione</label>
+          <select id="c-regolazione"></select>
+        </div>
+        <div class="campo" style="margin:0;width:110px" data-tip="Durata in secondi della prova di saturazione (il riscaldamento viene adattato automaticamente).">
+          <label>Durata (s)</label>
+          <input type="number" id="c-durata" min="300" max="3600" step="100" value="1200">
+        </div>
+        <div class="campo" style="margin:0;width:90px" data-tip="Numero di repliche mediate per ottenere una stima stabile della capacità in veicoli/ora.">
+          <label>Repliche</label>
+          <input type="number" id="c-rep" min="1" max="10" value="2">
+        </div>
+        <button class="btn primario" id="btn-c-avvia" data-tip="Stima il flusso massimo sostenibile (veic/h) caricando lo scenario fino a saturazione con soli conducenti ligi.">Misura capacità</button>
+        <div id="c-risultato" style="font-size:.9rem;font-weight:600;padding:6px 0"></div>
+      </div>
+    </div>
+
+    <div class="pannello" style="margin-bottom:14px">
+      <h2>
+        Archivio risultati e animazioni salvate
+        <button class="btn piccolo" id="btn-aggiorna-arch" data-tip="Riscansiona su disco le cartelle dei risultati e delle animazioni HTML salvate.">↻ Aggiorna elenco</button>
+      </h2>
+      <h3>Esperimenti e rapporti</h3>
+      <div class="archivio-grid" id="arch-lista"></div>
+      <h3>Animazioni HTML salvate</h3>
+      <div class="archivio-grid" id="anim-lista"></div>
+    </div>
+
+    <div class="pannello" id="arch-viewer" hidden>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap">
+        <h2 style="margin:0" id="arch-viewer-titolo">Visualizzatore</h2>
+        <div style="display:flex;gap:6px;flex-wrap:wrap" id="arch-viewer-azioni"></div>
+      </div>
+      <div id="arch-viewer-extra"></div>
+      <iframe id="arch-iframe" class="iframe-report"></iframe>
+    </div>
+  </section>
+
+</div>
+
+<div id="gui-tip" role="tooltip" aria-hidden="true"></div>
+
+<script>
+(function () {
+  let STATO = null;
+  let ultimoEsito = null;
+  let lavoriAttivi = {};
+  let PLAYER = null;
+  const $ = id => document.getElementById(id);
+  const MODO_PYODIDE = window.SIMTRAFFICO_MODALITA === 'pyodide';
+
+  if (location.protocol === 'file:') {
+    const avviso = document.createElement('div');
+    avviso.className = 'errore-box';
+    avviso.style.margin = '12px 18px';
+    avviso.innerHTML = MODO_PYODIDE
+      ? '<b>Attenzione:</b> i Web Worker del browser non funzionano da <code>file://</code>. Pubblica la cartella <code>docs/</code> su GitHub Pages oppure servila in locale con <code>python -m http.server --directory docs 8000</code> (su PC puoi anche usare direttamente <code>python -m simtraffico gui</code>).'
+      : '<b>Attenzione:</b> questo file non va aperto direttamente da disco (<code>file://</code>). Avvia il server dal terminale con <code>python -m simtraffico gui</code> e apri <code>http://127.0.0.1:8765/</code>.';
+    document.body.insertBefore(avviso, document.querySelector('.wrap'));
+  }
+
+  // ---------------- Tema ----------------
+  function impostaTema(scuro) {
+    document.documentElement.dataset.theme = scuro ? 'dark' : 'light';
+    $('btn-tema').textContent = scuro ? '☀ Chiaro' : '☾ Scuro';
+    if (PLAYER) PLAYER.leggiColori();
+  }
+  impostaTema(matchMedia('(prefers-color-scheme: dark)').matches);
+  $('btn-tema').onclick = () => impostaTema(document.documentElement.dataset.theme !== 'dark');
+
+  // ---------------- Tooltip globali ----------------
+  const TIP_COMPORTAMENTI = {
+    distanza: 'Riduce tempo di sicurezza (T) e spazio minimo da fermo (s₀), seguendo il veicolo davanti molto più da vicino.',
+    velocita: 'Imposta una velocità desiderata superiore al limite della strada.',
+    sorpasso: 'Consente il sorpasso a destra e cambi di corsia frequenti a zigzag.',
+    cambio_corsia: 'Abbassa cortesia MOBIL e margine di sicurezza, forzando chi sopraggiunge a frenare forte.',
+    immissione: 'Consente l\'uso della corsia d\'emergenza oltre la fine regolare e immissioni forzate.',
+    salto_coda: 'Ritarda il cambio corsia obbligatorio fino agli ultimi metri per saltare la coda e tagliare all\'ultimo.',
+    stop_precedenza: 'Non si arresta allo stop e accetta varchi molto stretti o forza la precedenza negli incroci.',
+    semaforo: 'Passa con il giallo e nei primi secondi di rosso senza arrestarsi alla linea.',
+    rotonda: 'Entra in rotonda con varchi ridotti e taglia direttamente dalla corsia interna verso l\'uscita.',
+    freccia: 'Cambia corsia senza preavviso luminoso, impedendo agli altri di anticipare la manovra.',
+  };
+
+  function decoraLabelTooltip(radice = document) {
+    radice.querySelectorAll('.campo[data-tip] > label').forEach(lbl => {
+      if (lbl.querySelector('.tip-q')) return;
+      const strong = lbl.querySelector('strong');
+      const wrap = document.createElement('span');
+      wrap.className = 'lbl-main';
+      while (lbl.firstChild && lbl.firstChild !== strong) wrap.appendChild(lbl.firstChild);
+      const q = document.createElement('span');
+      q.className = 'tip-q';
+      q.textContent = '?';
+      q.setAttribute('aria-hidden', 'true');
+      wrap.appendChild(q);
+      lbl.insertBefore(wrap, strong || null);
+    });
+  }
+
+  (function initTooltip() {
+    const box = $('gui-tip');
+    let bersaglio = null, timer = null;
+
+    function posiziona(el) {
+      const r = el.getBoundingClientRect();
+      box.style.left = '0px';
+      box.style.top = '0px';
+      const bw = box.offsetWidth, bh = box.offsetHeight;
+      let left = r.left + r.width / 2 - bw / 2;
+      left = Math.max(8, Math.min(window.innerWidth - bw - 8, left));
+      let top = r.top - bh - 8;
+      if (top < 8) top = Math.min(window.innerHeight - bh - 8, r.bottom + 8);
+      box.style.left = Math.round(left) + 'px';
+      box.style.top = Math.round(top) + 'px';
+    }
+
+    function mostra(el, ritardo) {
+      const testo = el && el.dataset ? el.dataset.tip : '';
+      if (!testo) { nascondi(); return; }
+      clearTimeout(timer);
+      bersaglio = el;
+      const esegui = () => {
+        if (bersaglio !== el) return;
+        box.textContent = testo;
+        box.classList.add('visibile');
+        box.setAttribute('aria-hidden', 'false');
+        posiziona(el);
+      };
+      if (ritardo > 0) timer = setTimeout(esegui, ritardo);
+      else esegui();
+    }
+
+    function nascondi() {
+      clearTimeout(timer);
+      bersaglio = null;
+      box.classList.remove('visibile');
+      box.setAttribute('aria-hidden', 'true');
+    }
+
+    document.addEventListener('pointerover', e => {
+      const el = e.target.closest ? e.target.closest('[data-tip]') : null;
+      if (el !== bersaglio) {
+        if (el) mostra(el, 160);
+        else nascondi();
+      }
+    });
+    document.addEventListener('pointerout', e => {
+      if (!bersaglio) return;
+      const to = e.relatedTarget && e.relatedTarget.closest ? e.relatedTarget.closest('[data-tip]') : null;
+      if (to !== bersaglio) nascondi();
+    });
+    document.addEventListener('focusin', e => {
+      const el = e.target.closest ? e.target.closest('[data-tip]') : null;
+      if (el) mostra(el, 80);
+    });
+    document.addEventListener('focusout', nascondi);
+    document.addEventListener('pointerdown', nascondi);
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') nascondi(); });
+    window.addEventListener('scroll', nascondi, true);
+    decoraLabelTooltip(document);
+  })();
+
+  // ---------------- Formattazione ----------------
+  function fmt(x, d = 0, segno = false) {
+    if (x === null || x === undefined || !Number.isFinite(Number(x))) return '–';
+    const n = Number(x);
+    const s = (segno && n > 0 ? '+' : '') + n.toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d });
+    return s;
+  }
+  function orario(s) { s = Math.max(0, Math.floor(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+  function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c])); }
+
+  function aggiornaStatoGlobale() {
+    const n = Object.keys(lavoriAttivi).length;
+    const pill = $('stato-pill');
+    pill.classList.toggle('attiva', n > 0);
+    $('stato-testo').textContent = n > 0 ? (n === 1 ? 'Simulazione in corso…' : `${n} attività in corso…`) : 'Pronto';
+  }
+
+  // ---------------- Navigazione tab ----------------
+  document.querySelectorAll('nav.tabs button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('nav.tabs button').forEach(b => b.classList.toggle('attivo', b === btn));
+      document.querySelectorAll('.tab-view').forEach(sec => sec.hidden = sec.id !== 'tab-' + btn.dataset.tab);
+      if (btn.dataset.tab === 'singola' && PLAYER) setTimeout(() => PLAYER.ridimensiona(), 40);
+      if (btn.dataset.tab === 'archivio') caricaStato(true);
+    };
+  });
+
+  function attivaSubtab(sub) {
+    document.querySelectorAll('#s-subtabs button').forEach(b => b.classList.toggle('attivo', b.dataset.sub === sub));
+    ['anim', 'metriche', 'incidenti', 'esporta'].forEach(k => $('sub-' + k).hidden = k !== sub);
+    if (sub === 'anim' && PLAYER) setTimeout(() => PLAYER.ridimensiona(), 30);
+  }
+  document.querySelectorAll('#s-subtabs button').forEach(b => b.onclick = () => attivaSubtab(b.dataset.sub));
+
+  // ---------------- API helper + transport dual-mode (server locale o Pyodide) ----------------
+  const PYODIDE_CLIENT = MODO_PYODIDE ? (function () {
+    let worker = null, seq = 0, pronto = false;
+    const attese = new Map();
+    const blobUrls = [];
+
+    function avviaWorker() {
+      if (worker) return;
+      $('stato-pill').classList.add('attiva');
+      $('stato-testo').textContent = 'Caricamento Python nel browser…';
+      worker = new Worker('./pyodide_worker.js');
+      worker.onmessage = e => {
+        const msg = e.data || {};
+        if (msg.tipo === 'stato_init') {
+          $('stato-pill').classList.toggle('attiva', !msg.pronto);
+          $('stato-testo').textContent = msg.messaggio || (msg.pronto ? 'Pronto (browser)' : 'Caricamento…');
+          if (msg.pronto) pronto = true;
+          return;
+        }
+        const p = attese.get(msg.id);
+        if (!p) return;
+        attese.delete(msg.id);
+        if (msg.errore) p.reject(new Error(msg.errore));
+        else p.resolve(msg.dati);
+      };
+      worker.onerror = e => {
+        const err = new Error(e.message || 'Errore nel Web Worker Pyodide');
+        attese.forEach(p => p.reject(err));
+        attese.clear();
+        $('stato-pill').classList.remove('attiva');
+        $('stato-testo').textContent = 'Errore Pyodide';
+      };
+    }
+
+    function invia(tipo, payload) {
+      avviaWorker();
+      return new Promise((resolve, reject) => {
+        const id = ++seq;
+        attese.set(id, { resolve, reject });
+        worker.postMessage({ id, tipo, ...payload });
+      });
+    }
+
+    function registraBlob(contenuto, mime) {
+      const url = URL.createObjectURL(new Blob([contenuto], { type: mime || 'application/octet-stream' }));
+      blobUrls.push(url);
+      if (blobUrls.length > 40) URL.revokeObjectURL(blobUrls.shift());
+      return url;
+    }
+
+    return {
+      api: (url, metodo, corpo) => invia('api', { url, metodo, corpo }),
+      file: url => invia('file', { url }),
+      registraBlob,
+      pronto: () => pronto,
+    };
+  })() : null;
+
+  async function api(url, metodo = 'GET', corpo = null) {
+    if (MODO_PYODIDE) return PYODIDE_CLIENT.api(url, metodo, corpo);
+    const opt = { method: metodo, headers: {} };
+    if (corpo !== null) { opt.headers['Content-Type'] = 'application/json'; opt.body = JSON.stringify(corpo); }
+    const res = await fetch(url, opt);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.errore || `Errore HTTP ${res.status}`);
+    return data;
+  }
+
+  async function scaricaDaBackend(url, nomeDefault = 'file') {
+    if (!MODO_PYODIDE) { window.location.href = url; return; }
+    const f = await PYODIDE_CLIENT.file(url);
+    const blobUrl = PYODIDE_CLIENT.registraBlob(f.contenuto, f.mime);
+    const a = document.createElement('a');
+    a.href = blobUrl;
+    a.download = f.nome || nomeDefault;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  async function collegaRapportoIframe(iframe, linkApri, url) {
+    if (!MODO_PYODIDE) {
+      if (iframe) iframe.src = url;
+      if (linkApri) linkApri.href = url;
+      return;
+    }
+    const f = await PYODIDE_CLIENT.file(url);
+    const blobUrl = PYODIDE_CLIENT.registraBlob(f.contenuto, f.mime || 'text/html; charset=utf-8');
+    if (iframe) iframe.src = blobUrl;
+    if (linkApri) { linkApri.href = blobUrl; linkApri.removeAttribute('download'); }
+  }
+
+  function collegaDownloadLink(link, url, nomeDefault) {
+    if (!link) return;
+    if (!MODO_PYODIDE) { link.href = url; link.onclick = null; return; }
+    link.href = '#';
+    link.onclick = e => { e.preventDefault(); scaricaDaBackend(url, nomeDefault).catch(err => alert('Errore download: ' + err.message)); };
+  }
+
+  function monitoraLavoro(jid, ui, suCompletato) {
+    lavoriAttivi[jid] = true;
+    aggiornaStatoGlobale();
+    if (ui.btnAvvia) ui.btnAvvia.disabled = true;
+    if (ui.btnFerma) {
+      ui.btnFerma.hidden = false;
+      ui.btnFerma.onclick = () => api(`/api/lavori/${jid}/annulla`, 'POST').catch(() => {});
+    }
+    if (ui.progBox) { ui.progBox.hidden = false; ui.progBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); }
+    if (ui.progBar) ui.progBar.style.width = '2%';
+    if (ui.progPct) ui.progPct.textContent = '0%';
+    if (ui.progMsg) ui.progMsg.textContent = 'Avvio…';
+    if (ui.errBox) ui.errBox.hidden = true;
+
+    let attivo = true;
+    let erroriRete = 0;
+
+    async function poll() {
+      if (!attivo) return;
+      try {
+        const st = await api(`/api/lavori/${jid}`);
+        erroriRete = 0;
+        if (!attivo) return;
+        if (ui.progBar) ui.progBar.style.width = Math.round(st.progresso * 100) + '%';
+        if (ui.progPct) ui.progPct.textContent = Math.round(st.progresso * 100) + '%';
+        if (ui.progMsg) ui.progMsg.textContent = `${st.messaggio} (${st.durata_s.toFixed(1)} s)`;
+        if (ui.logBox && st.log) { ui.logBox.textContent = st.log.join('\n'); ui.logBox.scrollTop = ui.logBox.scrollHeight; }
+
+        if (st.stato !== 'in_corso') {
+          attivo = false;
+          delete lavoriAttivi[jid];
+          aggiornaStatoGlobale();
+          if (ui.btnAvvia) ui.btnAvvia.disabled = false;
+          if (ui.btnFerma) ui.btnFerma.hidden = true;
+          if (st.stato === 'errore') {
+            if (ui.onErrore) ui.onErrore(st.errore || 'Errore sconosciuto');
+            if (ui.errBox) {
+              ui.errBox.textContent = st.errore || 'Errore sconosciuto';
+              ui.errBox.hidden = false;
+              ui.errBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+          } else if (st.stato === 'completato') {
+            suCompletato(st.esito, st);
+          }
+          return;
+        }
+        setTimeout(poll, 500);
+      } catch (e) {
+        erroriRete += 1;
+        if (erroriRete < 3 && attivo) {
+          setTimeout(poll, 1000);
+          return;
+        }
+        attivo = false;
+        delete lavoriAttivi[jid];
+        aggiornaStatoGlobale();
+        if (ui.btnAvvia) ui.btnAvvia.disabled = false;
+        if (ui.btnFerma) ui.btnFerma.hidden = true;
+        if (ui.onErrore) ui.onErrore('Connessione al server persa: ' + e.message);
+        if (ui.errBox) {
+          ui.errBox.textContent = 'Connessione al server persa: ' + e.message;
+          ui.errBox.hidden = false;
+          ui.errBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    }
+    setTimeout(poll, 250);
+  }
+
+  // ---------------- Caricamento stato iniziale ----------------
+  async function caricaStato(soloArchivi = false) {
+    STATO = await api('/api/stato');
+    $('ver-badge').textContent = 'v' + STATO.versione + (MODO_PYODIDE ? ' · Web (Pyodide)' : '');
+    if (MODO_PYODIDE) {
+      $('ver-badge').dataset.tip = 'Motore Python simtraffico in esecuzione localmente nel tuo browser tramite Pyodide (WebAssembly), senza alcun server remoto.';
+      aggiornaStatoGlobale();
+    }
+    renderArchivi();
+    if (soloArchivi) return;
+
+    const procDefault = Math.max(1, Math.min(STATO.cpu, 4));
+    ['e-proc', 'f-proc', 'i-proc'].forEach(id => { $(id).value = procDefault; $(id).max = STATO.cpu; });
+
+    // Popola select scenari
+    const opts = STATO.scenari.map(s =>
+      `<option value="${esc(s.id)}">${esc(s.nome)}${s.ufficiale ? '' : ' (custom)'}</option>`
+    ).join('');
+    ['s-scenario', 'f-scenario', 'i-scenario', 'c-scenario'].forEach(id => $(id).innerHTML = opts);
+    $('f-scenario').value = 'immissione';
+    $('i-scenario').value = 'restringimento_2_1';
+
+    // Checkbox scenari batch
+    $('e-scenari').innerHTML = STATO.scenari.filter(s => s.ufficiale).map(s =>
+      `<label class="check-row" data-tip="${esc(s.descrizione + ' Limite ' + s.limite_kmh + ' km/h, flusso base ' + s.flusso_base + ' veic/h.')}"><input type="checkbox" value="${esc(s.id)}" checked> ${esc(s.nome)}</label>`
+    ).join('');
+    $('e-scenari').querySelectorAll('input').forEach(el => el.onchange = aggiornaStimaBatch);
+
+    // Profili
+    const nomiProf = Object.keys(STATO.profili);
+    const profOpts = nomiProf.map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('');
+    $('s-prof-base').innerHTML = profOpts;
+    $('s-prof-scorretto').innerHTML = profOpts;
+    $('s-prof-base').value = STATO.predefiniti.popolazione.profilo_base || 'ligio';
+    $('s-prof-scorretto').value = STATO.predefiniti.popolazione.profilo_scorretto || 'furbetto';
+
+    // Comportamenti (10 interruttori)
+    $('s-comportamenti').innerHTML = STATO.comportamenti.map(c =>
+      `<label class="check-row" data-tip="${esc(TIP_COMPORTAMENTI[c.id] || c.etichetta)}"><input type="checkbox" data-comp="${esc(c.id)}" checked> ${esc(c.etichetta)}</label>`
+    ).join('');
+    $('btn-comp-tutti').onclick = () => $('s-comportamenti').querySelectorAll('input').forEach(i => i.checked = true);
+    $('btn-comp-nessuno').onclick = () => $('s-comportamenti').querySelectorAll('input').forEach(i => i.checked = false);
+
+    // Composizione veicoli
+    const comp = STATO.predefiniti.popolazione.composizione;
+    $('s-composizione').innerHTML = Object.keys(STATO.veicoli).map(tipo => {
+      const pct = Math.round((comp[tipo] || 0) * 100);
+      const spec = STATO.veicoli[tipo] || {};
+      const dim = (spec.lunghezza && spec.larghezza) ? ` (${fmt(spec.lunghezza, 1)} × ${fmt(spec.larghezza, 1)} m, vmax ${fmt(spec.velocita_max_kmh, 0)} km/h)` : '';
+      const tip = `Quota di veicoli «${tipo}» nella flotta${dim}. Le percentuali vengono normalizzate automaticamente se la somma non è 100%.`;
+      return `<div class="campo" style="margin-bottom:6px" data-tip="${esc(tip)}">
+        <label>${esc(tipo)} <strong id="comp-v-${esc(tipo)}">${pct}%</strong></label>
+        <input type="range" data-tipo="${esc(tipo)}" min="0" max="100" step="1" value="${pct}">
+      </div>`;
+    }).join('');
+    decoraLabelTooltip($('s-composizione'));
+    $('s-composizione').querySelectorAll('input').forEach(inp => {
+      inp.oninput = () => $('comp-v-' + inp.dataset.tipo).textContent = inp.value + '%';
+    });
+
+    // Preset esperimenti
+    $('e-preset').innerHTML = `<option value="">— Personalizzato —</option>` +
+      STATO.esperimenti_preset.map(p => `<option value="${esc(p.id)}">${esc(p.id)} (${esc(p.file)})</option>`).join('');
+    $('e-preset').value = 'rapido';
+    applicaPresetEsperimento('rapido');
+
+    aggiornaScenarioSingolo();
+    aggiornaScenarioCapacita();
+  }
+
+  function aggiornaScenarioSingolo() {
+    const s = STATO.scenari.find(x => x.id === $('s-scenario').value);
+    if (!s) return;
+    $('s-desc').textContent = `${s.descrizione} Limite ${s.limite_kmh} km/h · flusso base ${s.flusso_base} veic/h.`;
+    const haVar = s.varianti && s.varianti.length > 0;
+    $('s-reg-wrap').hidden = !haVar;
+    if (haVar) {
+      $('s-regolazione').innerHTML = s.varianti.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+      if (s.regolazione) $('s-regolazione').value = s.regolazione;
+    }
+  }
+  $('s-scenario').onchange = aggiornaScenarioSingolo;
+
+  function aggiornaScenarioCapacita() {
+    const s = STATO.scenari.find(x => x.id === $('c-scenario').value);
+    const haVar = s && s.varianti && s.varianti.length > 0;
+    $('c-reg-wrap').hidden = !haVar;
+    if (haVar) {
+      $('c-regolazione').innerHTML = s.varianti.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+      if (s.regolazione) $('c-regolazione').value = s.regolazione;
+    }
+  }
+  $('c-scenario').onchange = aggiornaScenarioCapacita;
+
+  // Slider bindings
+  $('s-quota').oninput = e => $('s-quota-val').textContent = e.target.value + '%';
+  $('s-fattore').oninput = e => $('s-fattore-val').textContent = Number(e.target.value).toFixed(2).replace('.', ',') + '×';
+  $('s-intensita').oninput = e => $('s-intensita-val').textContent = Number(e.target.value).toFixed(2).replace('.', ',');
+  $('s-torto-prob').oninput = e => $('s-torto-val').textContent = Math.round(Number(e.target.value) * 100) + '%';
+
+  // ---------------- Tab 1: Avvio Simulazione Singola ----------------
+  $('btn-s-avvia').onclick = async () => {
+    const scenario = $('s-scenario').value;
+    const sObj = STATO.scenari.find(x => x.id === scenario);
+    const comportamenti = {};
+    $('s-comportamenti').querySelectorAll('input[data-comp]').forEach(i => comportamenti[i.dataset.comp] = i.checked);
+    const composizione = {};
+    let sommaComp = 0;
+    $('s-composizione').querySelectorAll('input[data-tipo]').forEach(i => {
+      const v = Number(i.value); composizione[i.dataset.tipo] = v / 100; sommaComp += v;
+    });
+    if (sommaComp <= 0) { $('s-err').textContent = 'La composizione veicoli non può essere tutta zero.'; $('s-err').hidden = false; return; }
+
+    const durata = Number($('s-durata').value), riscaldamento = Number($('s-riscaldamento').value);
+    if (!(durata > 0) || riscaldamento < 0 || riscaldamento >= durata) {
+      $('s-err').textContent = 'Il riscaldamento deve essere inferiore alla durata della simulazione.';
+      $('s-err').hidden = false; return;
+    }
+
+    const sovrascritture = {
+      simulazione: {
+        durata, riscaldamento,
+        seme: Number($('s-seme').value),
+        passo: Number($('s-passo').value),
+        intervallo_traccia: Number($('s-int-traccia').value),
+      },
+      popolazione: {
+        profilo_base: $('s-prof-base').value,
+        profilo_scorretto: $('s-prof-scorretto').value,
+        quota_furbetti: Number($('s-quota').value) / 100,
+        intensita: Number($('s-intensita').value),
+        composizione,
+        comportamenti,
+      },
+      domanda: { fattore: Number($('s-fattore').value) },
+      conducente: {
+        tempo_reazione: Number($('s-reazione').value),
+        errore_stima: Number($('s-errore').value),
+        variabilita: Number($('s-var').value),
+      },
+      incidenti: {
+        durata_blocco: Number($('s-blocco').value),
+        soglia_ttc: Number($('s-ttc').value),
+        soglia_pet: Number($('s-pet').value),
+        soglia_frenata: Number($('s-fren').value),
+      },
+      imitazione: {
+        torto_subito: {
+          attiva: $('s-torto-attiva').checked,
+          probabilita: Number($('s-torto-prob').value),
+        },
+      },
+    };
+    if (sObj && sObj.varianti && sObj.varianti.length) {
+      sovrascritture.scenario = { regolazione: $('s-regolazione').value };
+    }
+
+    const finDa = $('s-fin-da').value !== '' ? Number($('s-fin-da').value) : null;
+    const finA = $('s-fin-a').value !== '' ? Number($('s-fin-a').value) : null;
+    const finestra = (finDa !== null || finA !== null) ? [finDa ?? 0, finA ?? Number($('s-durata').value)] : null;
+
+    try {
+      const { job_id } = await api('/api/esegui', 'POST', {
+        scenario, sovrascritture, registra_animazione: $('s-registra-anim').checked, finestra,
+      });
+      monitoraLavoro(job_id, {
+        btnAvvia: $('btn-s-avvia'), btnFerma: $('btn-s-ferma'),
+        progBox: $('s-prog-box'), progBar: $('s-prog-bar'), progPct: $('s-prog-pct'),
+        progMsg: $('s-prog-msg'), errBox: $('s-err'),
+      }, esito => mostraRisultatiSingola(esito));
+    } catch (e) {
+      $('s-err').textContent = e.message; $('s-err').hidden = false;
+    }
+  };
+
+  function mostraRisultatiSingola(esito) {
+    ultimoEsito = esito;
+    $('s-vuoto').hidden = true;
+    $('s-risultati').hidden = false;
+    const r = esito.risultati;
+    $('s-cnt-inc').textContent = esito.incidenti.length;
+
+    // Animazione (caricata su endpoint dedicato per non appesantire il polling)
+    if (esito.ha_traccia) {
+      $('anim-non-reg').hidden = false;
+      $('anim-non-reg').innerHTML = `<strong>Caricamento animazione (${esito.n_fotogrammi || ''} fotogrammi)…</strong>I KPI e le tabelle sono già pronti negli altri tab.`;
+      $('anim-wrap').hidden = true;
+      api(`/api/lavori/${esito.job_id}/animazione.json`).then(datiAnim => {
+        if (ultimoEsito && ultimoEsito.job_id === esito.job_id) {
+          $('anim-non-reg').hidden = true;
+          $('anim-wrap').hidden = false;
+          PLAYER.carica(datiAnim);
+        }
+      }).catch(e => {
+        $('anim-non-reg').innerHTML = `<strong>Errore caricamento animazione</strong>${esc(e.message)}`;
+      });
+    } else {
+      $('anim-non-reg').innerHTML = '<strong>Animazione non registrata</strong>Attiva «Registra fotogrammi per animazione e traccia» e rilancia la simulazione.';
+      $('anim-non-reg').hidden = false;
+      $('anim-wrap').hidden = true;
+    }
+
+    // KPI Cards
+    const vant = r.vantaggio_furbetto_s;
+    const vantPct = r.vantaggio_furbetto_pct;
+    $('s-kpi').innerHTML = [
+      { cls: 'blu', lbl: 'Throughput', val: fmt(r.throughput, 0), sub: `veic/h (${r.veicoli_usciti} usciti)`,
+        tip: 'Flusso effettivo di veicoli che hanno completato il percorso dopo il riscaldamento (veicoli/ora).' },
+      { cls: 'blu', lbl: 'Tempo medio', val: fmt(r.tempo_medio, 1) + ' s', sub: `ritardo ${fmt(r.ritardo_medio, 1, true)} s`,
+        tip: 'Tempo medio di percorrenza di tutti i veicoli usciti, con il ritardo medio rispetto al flusso libero.' },
+      { cls: 'arancio', lbl: 'Vantaggio furbetto', val: vant !== null ? fmt(vant, 1, true) + ' s' : '–',
+        sub: vantPct !== null ? `${fmt(vantPct, 1, true)}% rispetto ai ligi` : 'serve traffico misto',
+        tip: 'Differenza tra il tempo medio dei ligi e quello dei furbetti (valore positivo = i furbetti arrivano prima).' },
+      { cls: r.incidenti > 0 ? 'rosso' : 'verde', lbl: 'Incidenti', val: fmt(r.incidenti_per_1000, 1),
+        sub: `ogni 1.000 veic (${r.incidenti} dopo riscald.)`,
+        tip: 'Tasso di collisioni fisiche ogni 1.000 veicoli usciti (esclusi quelli avvenuti nel periodo di riscaldamento).' },
+      { cls: 'arancio', lbl: 'Quasi-incidenti', val: fmt(r.quasi_incidenti_per_1000, 1),
+        sub: `TTC ${fmt(r.ttc_per_1000, 1)} · PET ${fmt(r.pet_per_1000, 1)}`,
+        tip: 'Episodi pericolosi senza urto ogni 1.000 veicoli: somma di TTC sotto soglia e PET sotto soglia ai nodi.' },
+      { cls: '', lbl: 'Coda media / max', val: `${fmt(r.coda_media_m, 0)} m`, sub: `picco ${fmt(r.coda_max_m, 0)} m · calcolo ${esito.tempo_calcolo_s} s`,
+        tip: 'Lunghezza media e massima delle code di veicoli quasi fermi lungo la rete durante la finestra di misura.' },
+    ].map(k => `<div class="kpi ${k.cls}" data-tip="${esc(k.tip)}"><div class="k-lbl">${k.lbl}</div><div class="k-val">${k.val}</div><div class="k-sub">${k.sub}</div></div>`).join('');
+
+    // Barra confronto Ligi vs Furbetti
+    if (r.tempo_ligi !== null && r.tempo_furbetti !== null) {
+      const mx = Math.max(r.tempo_ligi, r.tempo_furbetti, 1);
+      $('s-confronto').hidden = false;
+      $('s-confronto').innerHTML = `
+        <strong style="font-size:.86rem">Confronto tempi medi di percorrenza</strong>
+        <div class="bar-row"><span>Ligi</span><div class="bar-track"><div class="bar-fill" style="width:${(r.tempo_ligi/mx*100).toFixed(1)}%;background:var(--ligio)"></div></div><strong>${fmt(r.tempo_ligi, 1)} s</strong></div>
+        <div class="bar-row"><span>Furbetti</span><div class="bar-track"><div class="bar-fill" style="width:${(r.tempo_furbetti/mx*100).toFixed(1)}%;background:var(--furbetto)"></div></div><strong>${fmt(r.tempo_furbetti, 1)} s</strong></div>`;
+    } else {
+      $('s-confronto').hidden = true;
+    }
+
+    // Tabelle metriche
+    const righeSis = [
+      ['Throughput', fmt(r.throughput, 1) + ' veic/h'],
+      ['Tempo medio di percorrenza', fmt(r.tempo_medio, 1) + ' s'],
+      ['Ritardo medio vs flusso libero', fmt(r.ritardo_medio, 1, true) + ' s'],
+      ['Velocità media (± dev. std)', `${fmt(r.velocita_media_kmh, 1)} ± ${fmt(r.velocita_dev_std_kmh, 1)} km/h`],
+      ['Rallentamenti (< 30% limite)', `${r.rallentamenti} (media ${fmt(r.rallentamenti_durata_media, 1)} s)`],
+      ['Domanda non servita', fmt(r.domanda_non_servita, 1) + ' veic/h'],
+      ['Cambi corsia', fmt(r.cambi_corsia, 0)],
+      ['Destinazioni mancate', fmt(r.destinazioni_mancate, 0)],
+      ['Conservazione (entrati = usc + pres + rim)', `${r.entrati} = ${r.usciti_totali} + ${r.presenti} + ${r.rimossi_per_incidente}`],
+    ];
+    $('s-tab-sistema').innerHTML = `<tr><th>Metrica di sistema</th><th>Valore</th></tr>` +
+      righeSis.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+
+    const righeSic = [
+      ['Incidenti (dopo riscaldamento)', `${r.incidenti} (${fmt(r.incidenti_per_1000, 1)} / 1.000)`],
+      ['Tamponamenti / laterali / in conflitto', `${r.tamponamenti} / ${r.urti_laterali} / ${r.urti_in_conflitto}`],
+      ['Coinvolgono furbetto / solo ligi', `${r.incidenti_con_furbetto} / ${r.incidenti_solo_ligi}`],
+      ['Frenate brusche ogni 1.000 veic', fmt(r.frenate_brusche_per_1000, 1)],
+      ['Frenate imposte per furbetto / ligio', `${fmt(r.frenate_imposte_per_furbetto, 2)} / ${fmt(r.frenate_imposte_per_ligio, 2)}`],
+      ['Quota furbetti effettiva → finale', `${fmt(r.quota_furbetti_effettiva * 100, 1)}% → ${fmt(r.quota_furbetti_finale * 100, 1)}%`],
+      ['Torti subiti / conversioni', `${r.torti_subiti} / ${r.conversioni}`],
+      ['Tempo ligi / furbetti', `${fmt(r.tempo_ligi, 1)} s / ${fmt(r.tempo_furbetti, 1)} s`],
+    ];
+    $('s-tab-sicurezza').innerHTML = `<tr><th>Sicurezza e profili</th><th>Valore</th></tr>` +
+      righeSic.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('');
+
+    // Tabella incidenti
+    renderTabellaIncidenti();
+
+    // Esportazione
+    $('btn-dl-anim').disabled = !esito.ha_traccia;
+    $('btn-dl-traccia').disabled = !esito.ha_traccia;
+    $('btn-dl-anim').onclick = () => scaricaDaBackend(`/api/lavori/${esito.job_id}/animazione.html`, `${esito.scenario}_animazione.html`).catch(e => alert(e.message));
+    $('btn-dl-traccia').onclick = () => scaricaDaBackend(`/api/lavori/${esito.job_id}/traccia.csv`, `${esito.scenario}_traccia.csv`).catch(e => alert(e.message));
+    $('btn-dl-json').onclick = () => {
+      const blob = new Blob([JSON.stringify({ risultati: esito.risultati, incidenti: esito.incidenti, config: esito.config_usata }, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${esito.scenario}_risultati.json`; a.click();
+    };
+    $('s-cfg-dump').textContent = JSON.stringify(esito.config_usata, null, 2);
+  }
+
+  function renderTabellaIncidenti() {
+    if (!ultimoEsito) return;
+    const q = ($('s-inc-filtro').value || '').toLowerCase();
+    const lista = ultimoEsito.incidenti.filter(inc => {
+      if (!q) return true;
+      return JSON.stringify(inc).toLowerCase().includes(q);
+    });
+    $('s-inc-info').textContent = `${lista.length} di ${ultimoEsito.incidenti.length} incidenti`;
+    if (!lista.length) {
+      $('s-tab-inc').innerHTML = `<tr><td style="text-align:center;color:var(--testo2)">Nessun incidente registrato.</td></tr>`;
+      return;
+    }
+    $('s-tab-inc').innerHTML = `<tr><th>Istante</th><th>Corsia</th><th>Tipo</th><th>Δv (km/h)</th><th>Veicoli</th><th>Profili</th><th>Infrazioni</th><th></th></tr>` +
+      lista.map((inc, idx) => {
+        const viol = inc.infrazioni.map((x, k) => x.length ? `${inc.profili[k]}: ${x.join(', ')}` : '').filter(Boolean).join(' · ') || '–';
+        return `<tr>
+          <td>${orario(inc.t)} (${inc.t} s)</td>
+          <td>${esc(inc.corsia)}</td>
+          <td>${esc(inc.tipo)}</td>
+          <td>${fmt(inc.velocita_relativa_kmh, 1)}</td>
+          <td>${esc(inc.veicoli.join(' + '))}</td>
+          <td>${esc(inc.profili.join(' + '))}</td>
+          <td style="text-align:left;max-width:260px">${esc(viol)}</td>
+          <td>${ultimoEsito.ha_traccia ? `<button class="btn piccolo" data-jump="${idx}" data-tip="Passa al tab Animazione 3 secondi prima di questo urto e centra la vista sul punto dell'incidente.">Vedi</button>` : ''}</td>
+        </tr>`;
+      }).join('');
+    $('s-tab-inc').querySelectorAll('button[data-jump]').forEach(btn => {
+      btn.onclick = () => {
+        const inc = lista[Number(btn.dataset.jump)];
+        attivaSubtab('anim');
+        PLAYER.saltaA(inc);
+      };
+    });
+  }
+  $('s-inc-filtro').oninput = renderTabellaIncidenti;
+
+  // ---------------- Player Canvas (Tab 1) ----------------
+  PLAYER = (function () {
+    const tela = $('tela'), ctx = tela.getContext('2d');
+    let DATI = null, F = [], rete = null, tipi = [], incidenti = [];
+    let t0 = 0, t1 = 1, t = 0, inMoto = false, ultimo = null, vista = null, zonaCritica = true;
+    let C = {};
+
+    function leggiColori() {
+      const cs = getComputedStyle(document.documentElement);
+      for (const n of ['prato', 'asfalto', 'asfalto-nodo', 'riga', 'emergenza', 'ligio', 'furbetto', 'convertito', 'urto', 'contorno', 'testo'])
+        C[n] = cs.getPropertyValue('--' + n).trim();
+      if (DATI) disegna();
+    }
+    leggiColori();
+
+    function imposta(riq) {
+      const m = 8, lx = riq[2] - riq[0] + 2 * m, ly = riq[3] - riq[1] + 2 * m;
+      const w = Math.max(tela.clientWidth, 300), h = Math.max(tela.clientHeight, 240);
+      const scala = Math.min(w / lx, h / ly);
+      vista = { scala, cx: (riq[0] + riq[2]) / 2, cy: (riq[1] + riq[3]) / 2 };
+    }
+    function vistaIniziale() {
+      if (!rete) return;
+      imposta(zonaCritica && rete.vista ? rete.vista : rete.limiti);
+      $('anim-vista').textContent = zonaCritica && rete.vista ? 'Vista intera' : 'Zona critica';
+    }
+    function ridimensiona() {
+      const r = devicePixelRatio || 1;
+      const w = tela.clientWidth, h = tela.clientHeight;
+      if (!w || !h) return;
+      tela.width = Math.round(w * r); tela.height = Math.round(h * r);
+      if (!vista && rete) vistaIniziale();
+      if (DATI) disegna();
+    }
+    const X = x => (x - vista.cx) * vista.scala + tela.clientWidth / 2;
+    const Y = y => tela.clientHeight / 2 - (y - vista.cy) * vista.scala;
+
+    function traccia(punti, da, a) {
+      let lung = [0];
+      for (let i = 1; i < punti.length; i++) lung.push(lung[i - 1] + Math.hypot(punti[i][0] - punti[i - 1][0], punti[i][1] - punti[i - 1][1]));
+      const tot = lung[lung.length - 1], d0 = da * tot, d1 = a * tot;
+      const punto = d => {
+        let i = 1; while (i < lung.length - 1 && lung[i] < d) i++;
+        const f = (d - lung[i - 1]) / Math.max(lung[i] - lung[i - 1], 1e-9);
+        return [punti[i - 1][0] + f * (punti[i][0] - punti[i - 1][0]), punti[i - 1][1] + f * (punti[i][1] - punti[i - 1][1])];
+      };
+      ctx.beginPath();
+      let p = punto(d0); ctx.moveTo(X(p[0]), Y(p[1]));
+      for (let i = 0; i < punti.length; i++) if (lung[i] > d0 && lung[i] < d1) ctx.lineTo(X(punti[i][0]), Y(punti[i][1]));
+      p = punto(d1); ctx.lineTo(X(p[0]), Y(p[1]));
+      ctx.stroke();
+    }
+
+    function disegnaStrade(semafori) {
+      ctx.lineJoin = 'round'; ctx.lineCap = 'butt';
+      for (const passata of [0, 1]) {
+        for (const c of rete.corsie) {
+          const largo = c.larghezza * vista.scala;
+          ctx.lineWidth = passata === 0 ? largo + Math.max(1, 0.3 * vista.scala) : Math.max(1, largo - Math.max(0.6, 0.12 * vista.scala));
+          if (c.nodo) { if (passata === 0) continue; ctx.strokeStyle = C['asfalto-nodo']; traccia(c.punti, 0, 1); continue; }
+          ctx.strokeStyle = passata === 0 ? C.riga : C.asfalto;
+          traccia(c.punti, 0, c.quota_regolare);
+          if (c.quota_regolare < 1) { ctx.strokeStyle = passata === 0 ? C.riga : C.emergenza; traccia(c.punti, c.quota_regolare, 1); }
+        }
+      }
+      const coloriSem = ['#1baf7a', '#eda100', '#e34948'];
+      for (const l of rete.linee_arresto) {
+        const mezza = 1.6, nx = -l.dy, ny = l.dx;
+        ctx.strokeStyle = l.regola === 2 && semafori.length ? coloriSem[semafori[l.fase]] : C.riga;
+        ctx.lineWidth = Math.max(2, 0.5 * vista.scala);
+        ctx.beginPath(); ctx.moveTo(X(l.x - nx * mezza), Y(l.y - ny * mezza)); ctx.lineTo(X(l.x + nx * mezza), Y(l.y + ny * mezza)); ctx.stroke();
+        if (l.regola === 2 && semafori.length) {
+          ctx.fillStyle = coloriSem[semafori[l.fase]];
+          ctx.beginPath(); ctx.arc(X(l.x - nx * 3.4), Y(l.y - ny * 3.4), Math.max(3, 0.9 * vista.scala), 0, 6.3); ctx.fill();
+        }
+      }
+    }
+
+    function fotogrammaA(tt) {
+      let a = 0, b = F.length - 1;
+      while (a < b) { const m = (a + b + 1) >> 1; if (F[m][0] <= tt) a = m; else b = m - 1; }
+      return a;
+    }
+
+    function disegna() {
+      if (!DATI || !F.length || !vista) return;
+      const r = devicePixelRatio || 1;
+      ctx.setTransform(r, 0, 0, r, 0, 0);
+      ctx.fillStyle = C.prato; ctx.fillRect(0, 0, tela.clientWidth, tela.clientHeight);
+      const i = fotogrammaA(t), f = F[i], g = F[Math.min(i + 1, F.length - 1)];
+      const quota = g[0] > f[0] ? Math.min(1, Math.max(0, (t - f[0]) / (g[0] - f[0]))) : 0;
+      disegnaStrade(f[1]);
+
+      const dopo = new Map();
+      for (let k = 0; k < g[2].length; k += 6) dopo.set(g[2][k], k);
+      const v = f[2], ingr = Math.max(1, 3.2 / (1.8 * vista.scala));
+      let nFurbi = 0, nFermi = 0;
+      for (let k = 0; k < v.length; k += 6) {
+        let x = v[k + 1] / 10, y = v[k + 2] / 10, ang = v[k + 3];
+        const j = dopo.get(v[k]);
+        if (j !== undefined) {
+          x += quota * (g[2][j + 1] / 10 - x); y += quota * (g[2][j + 2] / 10 - y);
+          let d = g[2][j + 3] - ang; d = ((d + 540) % 360) - 180; ang += quota * d;
+        }
+        const tipo = tipi[v[k + 4]], stato = v[k + 5];
+        if (stato & 1) nFurbi++; if (stato & 2) nFermi++;
+        const L = tipo.lung * vista.scala * ingr, W = tipo.larg * vista.scala * ingr, a = -ang * Math.PI / 180;
+        ctx.save();
+        ctx.translate(X(x), Y(y)); ctx.rotate(a);
+        ctx.fillStyle = (stato & 2) ? C.urto : (stato & 8) ? C.convertito : (stato & 1) ? C.furbetto : C.ligio;
+        ctx.beginPath(); ctx.roundRect(-L, -W / 2, L, W, Math.min(W / 3, 3)); ctx.fill();
+        if (W > 5) {
+          ctx.strokeStyle = C.contorno; ctx.lineWidth = 0.8; ctx.stroke();
+          if (stato & 4) { ctx.fillStyle = '#ff3b30'; ctx.fillRect(-L, -W / 2, Math.max(1.5, L * 0.08), W); }
+        }
+        ctx.restore();
+      }
+
+      let nInc = 0;
+      for (const inc of incidenti) {
+        if (inc.t > t) continue;
+        nInc++;
+        const eta = t - inc.t, px = X(inc.x), py = Y(inc.y);
+        ctx.strokeStyle = C.urto;
+        if (eta < 6) {
+          ctx.globalAlpha = 1 - eta / 6; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(px, py, 8 + eta * 9, 0, 6.3); ctx.stroke(); ctx.globalAlpha = 1;
+        }
+        ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(px, py, 7, 0, 6.3); ctx.stroke();
+      }
+
+      $('anim-orologio').textContent = orario(t);
+      $('anim-n-veh').textContent = v.length / 6;
+      $('anim-n-furb').textContent = nFurbi;
+      $('anim-n-fermi').textContent = nFermi;
+      $('anim-n-inc').textContent = nInc;
+      document.querySelectorAll('#anim-elenco li[data-t]').forEach(li => li.classList.toggle('futuro', +li.dataset.t > t));
+    }
+
+    function carica(dati) {
+      DATI = dati; F = dati.fotogrammi; rete = dati.rete; tipi = dati.tipi;
+      t0 = F.length ? F[0][0] : 0; t1 = F.length ? F[F.length - 1][0] : 1;
+      t = t0; inMoto = true; vista = null; zonaCritica = true;
+      incidenti = dati.incidenti.filter(i => i.t >= t0 - 300 && i.t <= t1);
+      $('anim-play').textContent = '⏸ Pausa';
+      $('anim-tempo').value = 0;
+      $('anim-leg-emerg').hidden = !rete.corsie.some(c => c.riservata);
+      $('anim-leg-conv').hidden = !F.some(f => { const v = f[2]; for (let i = 5; i < v.length; i += 6) if (v[i] & 8) return true; return false; });
+
+      const ul = $('anim-elenco');
+      if (incidenti.length) {
+        ul.innerHTML = '';
+        for (const inc of incidenti) {
+          const li = document.createElement('li'); li.dataset.t = inc.t;
+          li.dataset.tip = 'Clicca per saltare a 3 secondi prima di questo incidente e centrare la vista sul punto d\'urto.';
+          li.innerHTML = `<b>${orario(inc.t)}</b> ${esc(inc.tipo)}<small>${esc(inc.veicoli.join(' + '))} (${esc(inc.profili.join(' + '))}), ${inc.velocita_relativa_kmh} km/h</small>`;
+          li.onclick = () => saltaA(inc);
+          ul.appendChild(li);
+        }
+      } else {
+        ul.innerHTML = '<li style="cursor:default;color:var(--testo2)">Nessun incidente.</li>';
+      }
+      setTimeout(() => { ridimensiona(); vistaIniziale(); disegna(); }, 20);
+    }
+
+    function saltaA(inc) {
+      if (!DATI) return;
+      t = Math.max(t0, Math.min(t1, inc.t - 3));
+      $('anim-tempo').value = Math.round((t - t0) / Math.max(t1 - t0, 1e-9) * 1000);
+      imposta([inc.x - 60, inc.y - 35, inc.x + 60, inc.y + 35]);
+      disegna();
+    }
+
+    function loop(ora) {
+      if (DATI && inMoto && ultimo !== null) {
+        t += (ora - ultimo) / 1000 * parseFloat($('anim-vel').value);
+        if (t >= t1) { t = t1; inMoto = false; $('anim-play').textContent = '↺ Ricomincia'; }
+        $('anim-tempo').value = Math.round((t - t0) / Math.max(t1 - t0, 1e-9) * 1000);
+        disegna();
+      }
+      ultimo = ora;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    $('anim-play').onclick = () => { if (!DATI) return; if (t >= t1) t = t0; inMoto = !inMoto; $('anim-play').textContent = inMoto ? '⏸ Pausa' : '▶ Avvia'; };
+    $('anim-tempo').oninput = e => { if (!DATI) return; t = t0 + e.target.value / 1000 * (t1 - t0); disegna(); };
+    $('anim-vista').onclick = () => { if (!DATI) return; zonaCritica = !zonaCritica; vistaIniziale(); disegna(); };
+
+    const dita = new Map(); let distPrima = 0;
+    tela.addEventListener('pointerdown', e => { if (!vista) return; tela.setPointerCapture(e.pointerId); dita.set(e.pointerId, [e.clientX, e.clientY]); });
+    tela.addEventListener('pointermove', e => {
+      if (!dita.has(e.pointerId) || !vista) return;
+      const p = dita.get(e.pointerId);
+      if (dita.size === 1) { vista.cx -= (e.clientX - p[0]) / vista.scala; vista.cy += (e.clientY - p[1]) / vista.scala; }
+      dita.set(e.pointerId, [e.clientX, e.clientY]);
+      if (dita.size === 2) {
+        const [a, b] = [...dita.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (distPrima) vista.scala *= d / distPrima;
+        distPrima = d;
+      }
+      disegna();
+    });
+    const ril = e => { dita.delete(e.pointerId); distPrima = 0; };
+    tela.addEventListener('pointerup', ril); tela.addEventListener('pointercancel', ril);
+    tela.addEventListener('wheel', e => {
+      if (!vista) return;
+      e.preventDefault();
+      const r = tela.getBoundingClientRect(), mx = e.clientX - r.left, my = e.clientY - r.top;
+      const wx = (mx - tela.clientWidth / 2) / vista.scala + vista.cx, wy = vista.cy - (my - tela.clientHeight / 2) / vista.scala;
+      vista.scala *= Math.exp(-e.deltaY * 0.0015);
+      vista.cx = wx - (mx - tela.clientWidth / 2) / vista.scala; vista.cy = wy + (my - tela.clientHeight / 2) / vista.scala;
+      disegna();
+    }, { passive: false });
+    addEventListener('resize', ridimensiona);
+
+    return { carica, ridimensiona, leggiColori, saltaA };
+  })();
+
+  // ---------------- Tab 2: Esperimenti Batch ----------------
+  function applicaPresetEsperimento(pid) {
+    const p = STATO.esperimenti_preset.find(x => x.id === pid);
+    if (!p) return;
+    const c = p.config;
+    $('e-scenari').querySelectorAll('input').forEach(i => i.checked = (c.scenari || []).includes(i.value));
+    $('e-quote').value = (c.quote || [0, 0.3, 1]).join(', ');
+    $('e-livelli').value = (c.livelli_domanda || [0.85]).join(', ');
+    $('e-repliche').value = c.repliche || 4;
+    const sim = (c.sovrascritture && c.sovrascritture.simulazione) || {};
+    $('e-durata').value = sim.durata || 1200;
+    $('e-riscaldamento').value = sim.riscaldamento || 300;
+    $('e-uscita').value = (c.nome || pid) + '_gui';
+    $('e-varianti').value = c.varianti ? JSON.stringify(c.varianti, null, 2) : '';
+    aggiornaStimaBatch();
+  }
+  $('e-preset').onchange = e => applicaPresetEsperimento(e.target.value);
+
+  function parseListaNum(str) {
+    return str.split(',').map(x => parseFloat(x.trim())).filter(x => Number.isFinite(x));
+  }
+  function aggiornaStimaBatch() {
+    const sc = [...$('e-scenari').querySelectorAll('input:checked')].length;
+    const q = parseListaNum($('e-quote').value).length;
+    const l = parseListaNum($('e-livelli').value).length;
+    const r = Number($('e-repliche').value) || 0;
+    let nv = 1;
+    try { const v = $('e-varianti').value.trim(); if (v) nv = Math.max(1, Object.keys(JSON.parse(v)).length); } catch {}
+    const tot = sc * q * l * r * nv;
+    $('e-stima').textContent = `Griglia: ${sc} scenari × ${q} quote × ${l} domande × ${r} repliche × ${nv} varianti = ${tot} simulazioni.`;
+  }
+  ['e-quote', 'e-livelli', 'e-repliche', 'e-varianti'].forEach(id => $(id).oninput = aggiornaStimaBatch);
+
+  $('btn-e-avvia').onclick = async () => {
+    const scenari = [...$('e-scenari').querySelectorAll('input:checked')].map(i => i.value);
+    const quote = parseListaNum($('e-quote').value);
+    const livelli = parseListaNum($('e-livelli').value);
+    const durata = Number($('e-durata').value), riscaldamento = Number($('e-riscaldamento').value);
+    const repliche = Number($('e-repliche').value);
+    if (!scenari.length) { $('e-err').textContent = 'Seleziona almeno uno scenario.'; $('e-err').hidden = false; return; }
+    if (!quote.length || quote.some(q => q < 0 || q > 1)) { $('e-err').textContent = 'Inserisci almeno una quota valida (tra 0 e 1).'; $('e-err').hidden = false; return; }
+    if (!livelli.length || livelli.some(l => l <= 0)) { $('e-err').textContent = 'Inserisci almeno un livello di domanda positivo.'; $('e-err').hidden = false; return; }
+    if (!(durata > 0) || riscaldamento < 0 || riscaldamento >= durata) { $('e-err').textContent = 'Il riscaldamento deve essere inferiore alla durata.'; $('e-err').hidden = false; return; }
+    if (!(repliche >= 1)) { $('e-err').textContent = 'Il numero di repliche deve essere almeno 1.'; $('e-err').hidden = false; return; }
+    let varianti = null;
+    const vTxt = $('e-varianti').value.trim();
+    if (vTxt) {
+      try { varianti = JSON.parse(vTxt); }
+      catch (e) { $('e-err').textContent = 'JSON varianti non valido: ' + e.message; $('e-err').hidden = false; return; }
+    }
+    const capDur = Math.min(durata, 1200);
+    const capRisc = Math.min(riscaldamento, Math.max(0, capDur - 60));
+    const esperimento = {
+      nome: $('e-uscita').value || 'esperimento',
+      scenari, quote, livelli_domanda: livelli,
+      repliche, seme_base: 1,
+      capacita: { durata: capDur, riscaldamento: capRisc, repliche: 2 },
+      sovrascritture: { simulazione: { durata, riscaldamento } },
+    };
+    if (varianti) esperimento.varianti = varianti;
+
+    try {
+      const { job_id } = await api('/api/esperimento', 'POST', {
+        esperimento, uscita: $('e-uscita').value, processi: Number($('e-proc').value),
+      });
+      monitoraLavoro(job_id, {
+        btnAvvia: $('btn-e-avvia'), btnFerma: $('btn-e-ferma'),
+        progBox: $('e-prog-box'), progBar: $('e-prog-bar'), progPct: $('e-prog-pct'),
+        progMsg: $('e-prog-msg'), logBox: $('e-log'), errBox: $('e-err'),
+      }, esito => {
+        const enc = encodeURIComponent(esito.archivio_id);
+        $('e-vuoto').hidden = true;
+        $('e-iframe').hidden = false;
+        $('e-azioni-out').hidden = false;
+        collegaRapportoIframe($('e-iframe'), $('e-link-apri'), `/api/archivio/rapporto?id=${enc}&_=${Date.now()}`);
+        collegaDownloadLink($('e-link-csv'), `/api/archivio/file?id=${enc}&nome=risultati.csv`, 'risultati.csv');
+        collegaDownloadLink($('e-link-inc'), `/api/archivio/file?id=${enc}&nome=risultati_incidenti.csv`, 'risultati_incidenti.csv');
+        caricaStato(true);
+      });
+    } catch (e) { $('e-err').textContent = e.message; $('e-err').hidden = false; }
+  };
+
+  // ---------------- Tab 3: Furbetto singolo ----------------
+  $('btn-f-avvia').onclick = async () => {
+    try {
+      const { job_id } = await api('/api/singolo', 'POST', {
+        scenario: $('f-scenario').value,
+        repliche: Number($('f-repliche').value),
+        uscita: $('f-uscita').value,
+        processi: Number($('f-proc').value),
+        sovrascritture: {
+          domanda: { fattore: Number($('f-fattore').value) },
+          simulazione: { durata: Number($('f-durata').value), riscaldamento: Number($('f-riscaldamento').value) },
+        },
+      });
+      monitoraLavoro(job_id, {
+        btnAvvia: $('btn-f-avvia'), btnFerma: $('btn-f-ferma'),
+        progBox: $('f-prog-box'), progBar: $('f-prog-bar'), progPct: $('f-prog-pct'),
+        progMsg: $('f-prog-msg'), errBox: $('f-err'),
+      }, esito => { mostraSingolo(esito); caricaStato(true); });
+    } catch (e) { $('f-err').textContent = e.message; $('f-err').hidden = false; }
+  };
+
+  function mostraSingolo(esito) {
+    $('f-vuoto').hidden = true; $('f-out').hidden = false;
+    const r = esito.riassunto;
+    const conf = r.ic95 !== null && (r.vantaggio_s - r.ic95 > 0);
+    $('f-kpi').innerHTML = `
+      <div class="kpi blu"><div class="k-lbl">Tempo da ligio</div><div class="k-val">${fmt(r.tempo_da_ligio, 1)} s</div><div class="k-sub">${r.coppie} confronti appaiati</div></div>
+      <div class="kpi arancio"><div class="k-lbl">Tempo da furbetto</div><div class="k-val">${fmt(r.tempo_da_furbetto, 1)} s</div></div>
+      <div class="kpi ${conf ? 'verde' : ''}"><div class="k-lbl">Vantaggio individuale (H1)</div><div class="k-val">${fmt(r.vantaggio_s, 1, true)} s</div><div class="k-sub">IC 95%: ± ${fmt(r.ic95, 1)} s · ${conf ? 'H1 confermata' : 'non significativo'}</div></div>`;
+    $('f-tab').innerHTML = `<tr><th>Replica</th><th>Da ligio (s)</th><th>Da furbetto (s)</th><th>Vantaggio (s)</th></tr>` +
+      esito.coppie.map(c => `<tr><td>${c.replica}</td><td>${fmt(c.ligio, 1)}</td><td>${fmt(c.furbetto, 1)}</td><td>${fmt(c.vantaggio, 1, true)}</td></tr>`).join('');
+  }
+
+  // ---------------- Tab 4: Imitazione a turni ----------------
+  $('btn-i-avvia').onclick = async () => {
+    try {
+      const { job_id } = await api('/api/imitazione', 'POST', {
+        scenario: $('i-scenario').value,
+        uscita: $('i-uscita').value,
+        processi: Number($('i-proc').value),
+        sovrascritture: {
+          domanda: { fattore: Number($('i-fattore').value) },
+          simulazione: { durata: Number($('i-durata').value), riscaldamento: Number($('i-riscaldamento').value) },
+          imitazione: { a_turni: {
+            turni: Number($('i-turni').value),
+            repliche_per_turno: Number($('i-rep').value),
+            quota_iniziale: Number($('i-quota').value),
+            velocita: Number($('i-vel').value),
+          }},
+        },
+      });
+      monitoraLavoro(job_id, {
+        btnAvvia: $('btn-i-avvia'), btnFerma: $('btn-i-ferma'),
+        progBox: $('i-prog-box'), progBar: $('i-prog-bar'), progPct: $('i-prog-pct'),
+        progMsg: $('i-prog-msg'), logBox: $('i-log'), errBox: $('i-err'),
+      }, esito => {
+        $('i-vuoto').hidden = true; $('i-out').hidden = false;
+        const r = esito.riassunto;
+        $('i-kpi').innerHTML = `
+          <div class="kpi arancio"><div class="k-lbl">Quota furbetti</div><div class="k-val">${fmt(r.quota_iniziale*100,0)}% → ${fmt(r.quota_equilibrio*100,0)}%</div><div class="k-sub">equilibrio ultimi turni</div></div>
+          <div class="kpi blu"><div class="k-lbl">Throughput</div><div class="k-val">${fmt(r.throughput_iniziale,0)} → ${fmt(r.throughput_equilibrio,0)}</div><div class="k-sub">veicoli/ora</div></div>
+          <div class="kpi"><div class="k-lbl">Tempo medio</div><div class="k-val">${fmt(r.tempo_iniziale,0)} → ${fmt(r.tempo_equilibrio,0)} s</div></div>`;
+        collegaRapportoIframe($('i-iframe'), null, `/api/archivio/rapporto?id=${encodeURIComponent(esito.archivio_id)}&_=${Date.now()}`);
+        $('i-tab').innerHTML = `<tr><th>Turno</th><th>Quota furbetti</th><th>Tempo ligi (s)</th><th>Tempo furbetti (s)</th><th>Tempo medio (s)</th><th>Throughput</th></tr>` +
+          esito.turni.map(t => `<tr><td>${t.turno}</td><td>${fmt(t.quota*100,1)}%</td><td>${fmt(t.tempo_ligi,1)}</td><td>${fmt(t.tempo_furbetti,1)}</td><td>${fmt(t.tempo_medio,1)}</td><td>${fmt(t.throughput,0)}</td></tr>`).join('');
+        caricaStato(true);
+      });
+    } catch (e) { $('i-err').textContent = e.message; $('i-err').hidden = false; }
+  };
+
+  // ---------------- Tab 5: Capacità & Archivio ----------------
+  $('btn-c-avvia').onclick = async () => {
+    const scenario = $('c-scenario').value;
+    const sObj = STATO.scenari.find(x => x.id === scenario);
+    const sov = (sObj && sObj.varianti && sObj.varianti.length) ? { scenario: { regolazione: $('c-regolazione').value } } : {};
+    $('c-risultato').textContent = 'Misura in corso…';
+    try {
+      const { job_id } = await api('/api/capacita', 'POST', {
+        scenario, sovrascritture: sov,
+        opzioni: { durata: Number($('c-durata').value), repliche: Number($('c-rep').value) },
+        processi: Math.min(STATO.cpu, Number($('c-rep').value)),
+      });
+      monitoraLavoro(job_id, {
+        btnAvvia: $('btn-c-avvia'),
+        progMsg: $('c-risultato'),
+        onErrore: msg => { $('c-risultato').textContent = 'Errore: ' + msg; },
+      }, esito => {
+        $('c-risultato').textContent = `${esito.nome}: capacità con soli ligi = ${fmt(esito.capacita, 0)} veic/h (flusso base ${fmt(esito.flusso_base, 0)} veic/h)`;
+      });
+    } catch (e) { $('c-risultato').textContent = 'Errore: ' + e.message; }
+  };
+
+  $('btn-aggiorna-arch').onclick = () => caricaStato(true);
+
+  function renderArchivi() {
+    if (!STATO) return;
+    const arch = STATO.archivi || [];
+    $('arch-lista').innerHTML = arch.length ? arch.map(a => `
+      <div class="arch-card" data-arch="${esc(a.id)}">
+        <div class="arch-head"><strong>${esc(a.nome)}</strong><span class="chip">${esc(a.tipo)}</span></div>
+        <div class="arch-meta">${esc(a.origine)}${a.data ? ' · ' + esc(a.data.replace('T', ' ')) : ''}</div>
+        <div class="arch-btns">
+          <button class="btn piccolo primario" data-apri-arch="${esc(a.id)}" data-tip="Apre il rapporto HTML o la tabella dei risultati nel visualizzatore qui sotto.">Apri</button>
+          ${a.tipo !== 'singolo' ? `<button class="btn piccolo" data-rigenera="${esc(a.id)}" data-tip="Rigenera rapporto.html e grafici a partire dai CSV salvati in questa cartella.">↻ Rigenera rapporto</button>` : ''}
+        </div>
+      </div>`).join('') : '<div class="vuoto" style="grid-column:1/-1">Nessun risultato salvato trovato.</div>';
+
+    $('arch-lista').querySelectorAll('button[data-apri-arch]').forEach(b => b.onclick = () => apriArchivio(b.dataset.apriArch));
+    $('arch-lista').querySelectorAll('button[data-rigenera]').forEach(b => b.onclick = async () => {
+      b.disabled = true; b.textContent = 'Rigenero…';
+      try {
+        await api('/api/archivio/rigenera', 'POST', { id: b.dataset.rigenera });
+        await caricaStato(true);
+        apriArchivio(b.dataset.rigenera);
+      } catch (e) { alert('Errore: ' + e.message); b.disabled = false; b.textContent = '↻ Rigenera rapporto'; }
+    });
+
+    const anims = STATO.animazioni || [];
+    $('anim-lista').innerHTML = anims.length ? anims.map(a => `
+      <div class="arch-card">
+        <div class="arch-head"><strong>${esc(a.nome)}</strong><span class="chip">${a.dimensione_kb} KB</span></div>
+        <div class="arch-meta">${esc(a.origine)}</div>
+        <div class="arch-btns">
+          <button class="btn piccolo primario" data-apri-anim="${esc(a.id)}" data-tip="Carica e riproduce questa animazione HTML nel riquadro qui sotto.">▶ Riproduci</button>
+          <a class="btn piccolo" href="/api/animazione_file?id=${encodeURIComponent(a.id)}" target="_blank" data-tip="Apre il file HTML dell'animazione a schermo intero in una nuova scheda.">↗ Nuova scheda</a>
+        </div>
+      </div>`).join('') : '<div class="vuoto" style="grid-column:1/-1">Nessuna animazione HTML salvata.</div>';
+
+    $('anim-lista').querySelectorAll('button[data-apri-anim]').forEach(b => b.onclick = () => {
+      const a = anims.find(x => x.id === b.dataset.apriAnim);
+      $('arch-viewer').hidden = false;
+      $('arch-viewer-titolo').textContent = 'Animazione: ' + a.nome;
+      $('arch-viewer-extra').innerHTML = '';
+      $('arch-viewer-azioni').innerHTML = `<a class="btn piccolo" id="arch-anim-open" target="_blank" data-tip="Apre questa animazione HTML a schermo intero in una nuova scheda.">↗ Apri in nuova scheda</a>`;
+      $('arch-iframe').hidden = false;
+      collegaRapportoIframe($('arch-iframe'), $('arch-anim-open'), `/api/animazione_file?id=${encodeURIComponent(a.id)}`);
+      $('arch-viewer').scrollIntoView({ behavior: 'smooth' });
+    });
+  }
+
+  async function apriArchivio(aid) {
+    const a = STATO.archivi.find(x => x.id === aid);
+    if (!a) return;
+    $('arch-viewer').hidden = false;
+    $('arch-viewer-titolo').textContent = `${a.nome} (${a.origine})`;
+    const enc = encodeURIComponent(aid);
+    const fileList = a.file.filter(f => f !== 'rapporto.html');
+    $('arch-viewer-azioni').innerHTML = fileList.map((f, idx) =>
+      `<a class="btn piccolo" data-dl-arch="${idx}" data-tip="Scarica il file ${esc(f)} da questo archivio.">⬇ ${esc(f)}</a>`
+    ).join('') + (a.ha_rapporto ? `<a class="btn piccolo primario" id="arch-rep-open" target="_blank" data-tip="Apre il rapporto HTML completo in una nuova scheda.">↗ Apri rapporto</a>` : '');
+    fileList.forEach((f, idx) => {
+      const el = $('arch-viewer-azioni').querySelector(`[data-dl-arch="${idx}"]`);
+      collegaDownloadLink(el, `/api/archivio/file?id=${enc}&nome=${encodeURIComponent(f)}`, f);
+    });
+
+    const dati = await api(`/api/archivio/dati?id=${enc}`);
+    if (dati.tipo === 'singolo' && dati.riassunto) {
+      const r = dati.riassunto;
+      $('arch-viewer-extra').innerHTML = `
+        <div class="kpi-grid">
+          <div class="kpi blu"><div class="k-lbl">Tempo da ligio</div><div class="k-val">${fmt(r.tempo_da_ligio, 1)} s</div></div>
+          <div class="kpi arancio"><div class="k-lbl">Tempo da furbetto</div><div class="k-val">${fmt(r.tempo_da_furbetto, 1)} s</div></div>
+          <div class="kpi verde"><div class="k-lbl">Vantaggio medio</div><div class="k-val">${fmt(r.vantaggio_s, 1, true)} s ± ${fmt(r.ic95, 1)} s</div><div class="k-sub">${r.coppie} coppie</div></div>
+        </div>
+        <div class="tab-wrap"><table class="dati"><tr><th>Replica</th><th>Da ligio (s)</th><th>Da furbetto (s)</th><th>Vantaggio (s)</th></tr>` +
+        dati.coppie.map(c => `<tr><td>${c.replica}</td><td>${fmt(c.ligio,1)}</td><td>${fmt(c.furbetto,1)}</td><td>${fmt(c.vantaggio,1,true)}</td></tr>`).join('') + `</table></div>`;
+      $('arch-iframe').hidden = true;
+    } else {
+      $('arch-viewer-extra').innerHTML = '';
+      $('arch-iframe').hidden = !a.ha_rapporto;
+      if (a.ha_rapporto) collegaRapportoIframe($('arch-iframe'), $('arch-rep-open'), `/api/archivio/rapporto?id=${enc}&_=${Date.now()}`);
+    }
+    $('arch-viewer').scrollIntoView({ behavior: 'smooth' });
+  }
+
+  caricaStato(false).catch(e => alert('Errore di connessione al server: ' + e.message));
+})();
+</script>
+</body>
+</html>

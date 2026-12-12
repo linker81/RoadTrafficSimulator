@@ -1,0 +1,58 @@
+nome: Incrocio a raso
+descrizione: >
+  Quattro bracci a una corsia per senso. La strada est-ovest è la principale.
+  Tre regolazioni (chiave «regolazione»): stop sulla secondaria, precedenza a
+  destra, semaforo. Comportamenti chiave: mancata precedenza, stop ignorato,
+  passaggio col rosso. Le corsie di svolta dentro l'incrocio e le zone di
+  conflitto sono ricavate dalla geometria.
+limite_kmh: 50
+regolazione: stop
+semaforo: {verde: 30, giallo: 4, rosso: 30}
+varianti:
+  stop:
+    nord_in: {regola: stop}
+    sud_in: {regola: stop}
+  destra:
+    nord_in: {regola: destra}
+    sud_in: {regola: destra}
+    est_in: {regola: destra}
+    ovest_in: {regola: destra}
+  semaforo:
+    est_in: {regola: semaforo, fase: 0}
+    ovest_in: {regola: semaforo, fase: 0}
+    nord_in: {regola: semaforo, fase: 1}
+    sud_in: {regola: semaforo, fase: 1}
+tratti:
+  # Si guida a destra: chi arriva da est viaggia verso ovest sul lato nord dell'asse.
+  - {id: est_in, geometria: [[250, 1.75], [9, 1.75]]}
+  - {id: est_out, geometria: [[9, -1.75], [250, -1.75]]}
+  - {id: ovest_in, geometria: [[-250, -1.75], [-9, -1.75]]}
+  - {id: ovest_out, geometria: [[-9, 1.75], [-250, 1.75]]}
+  - {id: nord_in, geometria: [[-1.75, 250], [-1.75, 9]]}
+  - {id: nord_out, geometria: [[1.75, 9], [1.75, 250]]}
+  - {id: sud_in, geometria: [[1.75, -250], [1.75, -9]]}
+  - {id: sud_out, geometria: [[-1.75, -9], [-1.75, -250]]}
+connessioni:
+  - {da: est_in.0, a: ovest_out.0}
+  - {da: est_in.0, a: nord_out.0}
+  - {da: est_in.0, a: sud_out.0}
+  - {da: ovest_in.0, a: est_out.0}
+  - {da: ovest_in.0, a: sud_out.0}
+  - {da: ovest_in.0, a: nord_out.0}
+  - {da: nord_in.0, a: sud_out.0}
+  - {da: nord_in.0, a: ovest_out.0}
+  - {da: nord_in.0, a: est_out.0}
+  - {da: sud_in.0, a: nord_out.0}
+  - {da: sud_in.0, a: est_out.0}
+  - {da: sud_in.0, a: ovest_out.0}
+ingressi:
+  - {nome: est, tratto: est_in, flusso: 500, destinazioni: {ovest: 0.7, nord: 0.15, sud: 0.15}}
+  - {nome: ovest, tratto: ovest_in, flusso: 500, destinazioni: {est: 0.7, nord: 0.15, sud: 0.15}}
+  - {nome: nord, tratto: nord_in, flusso: 250, destinazioni: {sud: 0.4, est: 0.3, ovest: 0.3}}
+  - {nome: sud, tratto: sud_in, flusso: 250, destinazioni: {nord: 0.4, est: 0.3, ovest: 0.3}}
+uscite:
+  - {nome: est, tratto: est_out}
+  - {nome: ovest, tratto: ovest_out}
+  - {nome: nord, tratto: nord_out}
+  - {nome: sud, tratto: sud_out}
+vista: [-70, -55, 70, 55]

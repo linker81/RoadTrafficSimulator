@@ -1,0 +1,18 @@
+nome: Restringimento da 3 corsie a 2
+descrizione: >
+  Cantiere: al km 2 la corsia di sinistra finisce e ne restano due. Rispetto
+  al restringimento 2→1 la capacità residua è doppia e chi salta la coda può
+  continuare a cambiare corsia anche dopo la strettoia.
+limite_kmh: 90
+tratti:
+  - id: strada
+    corsie: 3
+    geometria: [[0, 0], [3000, 0]]
+    corsie_parziali:
+      - {corsia: 2, da: 0, a: 2000}
+connessioni: []
+ingressi:
+  - {nome: ovest, tratto: strada, flusso: 3400, destinazioni: {est: 1.0}}
+uscite:
+  - {nome: est, corsie: [strada.0, strada.1]}
+vista: [1830, -40, 2080, 45]

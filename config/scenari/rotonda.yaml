@@ -1,0 +1,50 @@
+nome: Rotonda
+descrizione: >
+  Quattro bracci, anello a due corsie percorso in senso antiorario, diametro
+  esterno di circa 38 m. Chi entra dà precedenza a chi è nell'anello e si
+  immette nella corsia esterna (anello.0); la corsia interna (anello.1) serve
+  a chi fa più strada. Comportamenti chiave: ingresso forzato (varco critico
+  ridotto), taglio delle corsie, uscita diretta dalla corsia interna
+  (connessioni con «richiede: taglio_rotonda»).
+limite_kmh: 50
+tratti:
+  - id: anello
+    corsie: 2
+    limite_kmh: 30
+    arco: {centro: [0, 0], raggio: 17.5, da_gradi: 0, a_gradi: 360}
+  - {id: est_in, geometria: [[220.0, 1.75], [26.0, 1.75]], regola: dare_precedenza}
+  - {id: est_out, geometria: [[26.0, -1.75], [220.0, -1.75]]}
+  - {id: nord_in, geometria: [[-1.75, 220.0], [-1.75, 26.0]], regola: dare_precedenza}
+  - {id: nord_out, geometria: [[1.75, 26.0], [1.75, 220.0]]}
+  - {id: ovest_in, geometria: [[-220.0, -1.75], [-26.0, -1.75]], regola: dare_precedenza}
+  - {id: ovest_out, geometria: [[-26.0, 1.75], [-220.0, 1.75]]}
+  - {id: sud_in, geometria: [[1.75, -220.0], [1.75, -26.0]], regola: dare_precedenza}
+  - {id: sud_out, geometria: [[-1.75, -26.0], [-1.75, -220.0]]}
+connessioni:
+  # braccio est: uscita a -20°, ingresso a 20°
+  - {da: est_in.0, a: anello.0, arrivo: 6.11}
+  - {da: anello.0, partenza: 103.85, a: est_out.0}
+  - {da: anello.1, partenza: 103.85, a: est_out.0, regola: dare_precedenza, richiede: taglio_rotonda}
+  # braccio nord: uscita a 70°, ingresso a 110°
+  - {da: nord_in.0, a: anello.0, arrivo: 33.6}
+  - {da: anello.0, partenza: 21.38, a: nord_out.0}
+  - {da: anello.1, partenza: 21.38, a: nord_out.0, regola: dare_precedenza, richiede: taglio_rotonda}
+  # braccio ovest: uscita a 160°, ingresso a 200°
+  - {da: ovest_in.0, a: anello.0, arrivo: 61.09}
+  - {da: anello.0, partenza: 48.87, a: ovest_out.0}
+  - {da: anello.1, partenza: 48.87, a: ovest_out.0, regola: dare_precedenza, richiede: taglio_rotonda}
+  # braccio sud: uscita a 250°, ingresso a 290°
+  - {da: sud_in.0, a: anello.0, arrivo: 88.58}
+  - {da: anello.0, partenza: 76.36, a: sud_out.0}
+  - {da: anello.1, partenza: 76.36, a: sud_out.0, regola: dare_precedenza, richiede: taglio_rotonda}
+ingressi:
+  - {nome: est, tratto: est_in, flusso: 450, destinazioni: {ovest: 0.5, nord: 0.25, sud: 0.25}}
+  - {nome: ovest, tratto: ovest_in, flusso: 450, destinazioni: {est: 0.5, nord: 0.25, sud: 0.25}}
+  - {nome: nord, tratto: nord_in, flusso: 450, destinazioni: {sud: 0.5, est: 0.25, ovest: 0.25}}
+  - {nome: sud, tratto: sud_in, flusso: 450, destinazioni: {nord: 0.5, est: 0.25, ovest: 0.25}}
+uscite:
+  - {nome: est, tratto: est_out}
+  - {nome: ovest, tratto: ovest_out}
+  - {nome: nord, tratto: nord_out}
+  - {nome: sud, tratto: sud_out}
+vista: [-75, -60, 75, 60]

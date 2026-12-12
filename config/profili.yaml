@@ -1,0 +1,72 @@
+# Profili di conducente (sezione 4). Un profilo dice SOLO come si guida:
+# non contiene probabilità di incidente né penalità. I parametri sono
+# raggruppati per comportamento, così ogni gruppo si può spegnere da solo
+# (popolazione.comportamenti): un gruppo spento usa i valori del ligio.
+
+ligio:
+  distanza:
+    distacco: 1.5               # s, distacco temporale desiderato (T)
+    distanza_minima: 2.0        # m, distanza da fermo (s0)
+  velocita:
+    fattore_velocita: 1.0       # velocità desiderata / limite
+  sorpasso:
+    sorpasso_a_destra: false
+    rientro_a_destra: 0.3       # m/s², preferenza per la corsia di destra
+  cambio_corsia:
+    cortesia: 0.5               # p di MOBIL
+    soglia_cambio: 0.2          # m/s², guadagno minimo per cambiare
+    frenata_imposta: 2.0        # m/s², frenata massima imposta a chi segue
+    durata_cambio: 3.0          # s
+    intervallo_cambi: 4.0       # s minimi tra due cambi
+  immissione:
+    frenata_imposta_obbligo: 2.5  # m/s², come sopra ma nei cambi obbligati
+    uso_emergenza: false
+  salto_coda:
+    distanza_accodamento: 800   # m prima della fine corsia / dell'uscita a cui si accoda
+    cede_il_passo: true         # lascia entrare chi mette la freccia (alternanza)
+  stop_precedenza:
+    varco_critico: 5.5          # s
+    si_ferma_allo_stop: true
+    prob_violazione: 0.0        # probabilità di ignorare del tutto la precedenza
+  semaforo:
+    passa_col_giallo: false
+    rosso_tollerato: 0.0        # s di rosso entro cui passa comunque
+  rotonda:
+    varco_critico_rotonda: 4.0  # s
+    taglio_rotonda: false       # esce direttamente dalla corsia interna
+  freccia:
+    freccia: true
+
+furbetto:
+  distanza:
+    distacco: 0.6
+    distanza_minima: 1.5
+  velocita:
+    fattore_velocita: 1.25
+  sorpasso:
+    sorpasso_a_destra: true
+    rientro_a_destra: 0.0
+  cambio_corsia:
+    cortesia: 0.0
+    soglia_cambio: 0.1
+    frenata_imposta: 4.0
+    durata_cambio: 2.0
+    intervallo_cambi: 2.0
+  immissione:
+    frenata_imposta_obbligo: 6.0
+    uso_emergenza: true
+  salto_coda:
+    distanza_accodamento: 80
+    cede_il_passo: false
+  stop_precedenza:
+    varco_critico: 2.5
+    si_ferma_allo_stop: false
+    prob_violazione: 0.05
+  semaforo:
+    passa_col_giallo: true
+    rosso_tollerato: 2.0
+  rotonda:
+    varco_critico_rotonda: 2.0
+    taglio_rotonda: true
+  freccia:
+    freccia: false
